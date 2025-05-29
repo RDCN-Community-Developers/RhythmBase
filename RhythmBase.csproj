@@ -11,7 +11,7 @@
     <Authors>obugs</Authors>
     <Description>A package that can be used to help with the development of support tools for the Rhythm Doctor game levels.</Description>
     <PackageProjectUrl>https://github.com/RDCN-Community-Developers/RhythmToolkit</PackageProjectUrl>
-    <PackageIcon>RhythmToolkit.png</PackageIcon>
+    <PackageIcon>RhythmBase.png</PackageIcon>
     <RepositoryUrl>https://github.com/RDCN-Community-Developers/RhythmToolkit.git</RepositoryUrl>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
 	  <LangVersion>Preview</LangVersion>
@@ -21,11 +21,11 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\README.md">
+    <None Update="README.md">
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>
     </None>
-    <None Include="RhythmToolkit.png">
+    <None Update="RhythmBase.png">
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>
     </None>
