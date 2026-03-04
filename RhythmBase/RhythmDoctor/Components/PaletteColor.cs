@@ -1,4 +1,6 @@
-﻿namespace RhythmBase.RhythmDoctor.Components
+using System.Diagnostics;
+
+namespace RhythmBase.RhythmDoctor.Components
 {
 	/// <summary>
 	/// Palette color
@@ -6,7 +8,7 @@
 	/// <remarks>
 	/// 
 	/// </remarks>
-	/// <param name="enableAlpha">Specifies whether this object supports alpha channel.</param>
+	[DebuggerDisplay($"{{{nameof(GetDebuggerDisplay)}(),nq}}")]
 	public struct PaletteColor
 	{
 		/// <summary>
@@ -22,9 +24,7 @@
 			set
 			{
 				_panel = -1;
-				_color = EnableAlpha
-					? value
-					: value.WithAlpha(byte.MaxValue);
+				_color = value.WithAlpha(byte.MaxValue);
 			}
 		}
 		/// <summary>
@@ -42,11 +42,6 @@
 				}
 			}
 		}
-		/// <summary>
-		/// Specifies whether this object supports alpha channel.
-		/// </summary>
-		/// <returns></returns>
-		public readonly bool EnableAlpha { get; }
 		/// <summary>
 		/// Specifies whether this object is used for this color.
 		/// </summary>
@@ -68,21 +63,20 @@
 		/// </summary>
 		/// <param name="color">The custom <see cref="RDColor"/> value to be assigned.</param>
 		/// <param name="enableAlpha">Specifies whether the supplied color should retain its alpha component.</param>
-		public PaletteColor(RDColor color, bool enableAlpha = false)
+		public PaletteColor(RDColor color)
 		{
 			Color = color;
-			EnableAlpha = enableAlpha;
 		}
 		/// <summary>
 		/// Initializes a new instance of <see cref="PaletteColor"/> with a default color value.
 		/// </summary>
-		/// <param name="enableAlpha">Specifies whether the default color should retain its alpha component.</param>
-		public PaletteColor(bool enableAlpha = false)
+		/// <param name="panelIndex">The index of the palette color to be used.</param>
+		public PaletteColor(int panelIndex)
 		{
-			Color = default; EnableAlpha = enableAlpha;
+			_panel = panelIndex;
 		}
 		/// <inheritdoc/>
-		public override string ToString() => EnablePanel ? $"[{_panel}]{Value:#AARRGGBB}" : "[-]" + Value.ToString();
+		public override string ToString() => EnablePanel ? $"[{_panel}][?]" : "[-]" + Value.ToString("#RRGGBB");
 		/// <summary>
 		/// Deserializes the specified string value into the current <see cref="PaletteColor"/> instance.
 		/// </summary>
@@ -110,7 +104,7 @@
 		/// A string representing the palette color. If the color is from a palette, returns "pal" followed by the palette index.
 		/// Otherwise, returns the color in "RRGGBBAA" or "RRGGBB" format depending on whether alpha is enabled.
 		/// </returns>
-		public string Serialize() => EnablePanel ? $"pal{_panel}" : EnableAlpha ? Value.ToString("RRGGBBAA") : Value.ToString("RRGGBB");
+		public string Serialize() => EnablePanel ? $"pal{_panel}" :  Value.ToString("RRGGBB");
 		/// <summary>  
 		/// Implicitly converts a <see cref="PaletteColor"/> instance to an <see cref="RDColor"/>.  
 		/// </summary>  
@@ -122,11 +116,12 @@
 		/// </summary>  
 		/// <param name="color">The <see cref="RDColor"/> to convert.</param>  
 		/// <returns>A new <see cref="PaletteColor"/> instance with the specified <see cref="RDColor"/>.</returns>  
-		public static implicit operator PaletteColor(RDColor color) => new PaletteColor(color.A != byte.MaxValue)
-		{
-			Color = color
-		};
+		public static implicit operator PaletteColor(RDColor color) => new(color);
 		private int _panel;
 		private RDColor _color;
+		private string GetDebuggerDisplay()
+		{
+			return ToString();
+		}
 	}
 }
