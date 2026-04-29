@@ -1,19 +1,45 @@
-﻿using RhythmBase.Global.Components.Easing;
+using RhythmBase.Global.Components.Easing;
+namespace RhythmBase.BeatBlock.Events;
 
-namespace RhythmBase.BeatBlock.Events
+/// <summary>
+/// Ease
+/// </summary>
+/// <remarks>
+/// Eases a variable over time
+/// </remarks>
+public record class Ease : BaseEvent , IEaseEvent
 {
-    public record class Ease : BaseEvent, IEaseEvent
-    {
-        public override Enums Type => Enums.Ease;
-        public float Value { get; set; }
-        public float? Start { get; set; }
-        public string Var { get; set; }
-        public int? Order { get; set; }
-        [RDJsonCondition($"$&.{nameof(Duration)} > 0")]
-        public float Duration { get; set; }
-        [RDJsonCondition($"$&.{nameof(Duration)} > 0")]
-        [RDJsonAlias("Ease")]
-        public EaseType Easing { get; set; }
-        EaseType IEaseEvent.Ease { get; set; }
-    }
+    /// <inheritdoc/>
+    public override EventType Type => EventType.Ease;
+    /// <summary>
+    /// Variable to ease (must be a child of cs)
+    /// </summary>
+    public string Var { get; set; } = string.Empty;
+    /// <summary>
+    /// Starting value
+    /// </summary>
+    public float? Start { get; set; }
+    /// <summary>
+    /// Ending value
+    /// </summary>
+    public float Value { get; set; }
+    /// <summary>
+    /// Length of ease
+    /// </summary>
+    [RDJsonCondition($"{nameof(Duration)} == 0")]
+    public float Duration { get; set; }
+    /// <summary>
+    /// Ease function to use
+    /// </summary>
+    [RDJsonAlias("ease")]
+    public EaseType EaseType { get; set; }
+    /// <summary>
+    /// Times to repeat
+    /// </summary>
+    public int? Repeats { get; set; }
+    /// <summary>
+    /// Beats between repeats
+    /// </summary>
+    public float? RepeatDelay { get; set; }
+    EaseType IEaseEvent.Ease { get => EaseType; set => EaseType = value; }
 }
