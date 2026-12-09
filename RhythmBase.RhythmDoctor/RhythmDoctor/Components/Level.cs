@@ -19,6 +19,7 @@ public partial class Level :
 {
 	private readonly ChartDictionary<Chart> _charts;
 	private readonly HashSet<Chart> _owned = [];
+	private bool isExtracted;
 	/// <summary>
 	/// Message used for transitional wrapper members that forward to <see cref="MainChart"/>.
 	/// These members exist for backward compatibility and will be removed or changed in a future
@@ -194,11 +195,28 @@ public partial class Level :
 	public RhythmBase.Global.Components.ReadOnlyEnumCollection<EventType> Types => MainChart.Types;
 	#endregion
 
-	/// <inheritdoc/>
+	/// <summary>
+	/// Releases resources held by this level. If the level was extracted from a ZIP archive,
+	/// the temporary extraction directory is deleted.
+	/// </summary>
 	public void Dispose()
 	{
-		foreach (Chart chart in _owned)
-			chart.Dispose();
+		if (isExtracted && Directory.Exists(ResolvedDirectory))
+		{
+			try
+			{
+				Directory.Delete(ResolvedDirectory, recursive: true);
+			}
+			catch (IOException)
+			{
+				// The directory is already gone or is temporarily locked; cleanup is best-effort.
+			}
+			catch (UnauthorizedAccessException)
+			{
+				// Cleanup is best-effort; do not mask the original operation with a disposal failure.
+			}
+			isExtracted = false;
+		}
 		GC.SuppressFinalize(this);
 	}
 

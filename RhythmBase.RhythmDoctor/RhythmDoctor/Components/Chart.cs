@@ -16,8 +16,6 @@ public partial class Chart :
 	IJsonChart<Chart, TickTime>,
 	ILevel
 {
-	internal bool isZip = false;
-	internal bool isExtracted = false;
 	private Color[] colorPalette = new Color[PaletteColorCount];
 
 	/// <summary>
