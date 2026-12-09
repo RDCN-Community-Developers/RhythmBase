@@ -109,6 +109,7 @@ partial class Level
 		string extension = Path.GetExtension(filepath);
 		Chart main;
 		Dictionary<string, Chart> extras = [];
+		bool extracted = false;
 		if (extension is not ".rdzip" and not ".zip")
 		{
 			if (extension is ".rdlevel" or ".json")
@@ -137,8 +138,7 @@ partial class Level
 					main = await Chart.FromFileAsync(rdlevelPath, settings, cancellationToken);
 					main.ResolvedPath = Path.GetFullPath(rdlevelPath);
 					main.Filepath = Path.GetFullPath(filepath);
-					main.isZip = true;
-					main.isExtracted = true;
+					extracted = true;
 					foreach (FileInfo file in tempDirectory.GetFiles("*.rdlevel", SearchOption.AllDirectories))
 					{
 						if (file.Name == ChartNaming.Instance.GetFileName(DefaultChartName))
@@ -163,8 +163,6 @@ partial class Level
 					main = await Chart.FromStreamAsync(entryStream, settings, cancellationToken);
 				}
 				main.Filepath = Path.GetFullPath(filepath);
-				main.isZip = true;
-				main.isExtracted = false;
 				break;
 			default:
 				throw new NotSupportedException(extension + " is not supported.");
@@ -174,8 +172,19 @@ partial class Level
 			Filepath = main.Filepath,
 			ResolvedPath = main.ResolvedPath,
 		};
+		level.isExtracted = extracted;
 		if (settings.LoadReferencedCharts)
-			LoadReferencedCharts(level, settings);
+		{
+			try
+			{
+				LoadReferencedCharts(level, settings);
+			}
+			catch
+			{
+				level.Dispose();
+				throw;
+			}
+		}
 		return level;
 	}
 	/// <summary>
@@ -196,8 +205,6 @@ partial class Level
 			using Stream stream = entry.Open();
 			main = await Chart.FromStreamAsync(stream, settings, cancellationToken);
 		}
-		main.isZip = true;
-		main.isExtracted = false;
 		return new Level(main);
 	}
 	/// <summary>
