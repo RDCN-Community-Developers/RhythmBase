@@ -434,14 +434,6 @@ public partial class Chart :
 		return result;
 	}
 
-	/// <summary>
-	/// Releases resources held by this chart. If the chart was extracted from a ZIP archive, the
-	/// temporary extraction directory is deleted.
-	/// </summary>
-	public void Dispose()
-	{
-	}
-
 	/// <inheritdoc/>
 	public override string ToString() => $"\"{Settings.Song}\" Count = {Count}";
 }
