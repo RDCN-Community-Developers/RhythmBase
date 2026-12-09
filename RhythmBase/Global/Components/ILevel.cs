@@ -137,7 +137,7 @@ public interface ILevel { }
 /// Defines the base, format-agnostic contract for a level. A level is a container of charts;
 /// its chart file I/O is provided by format-specific interfaces such as
 /// <see cref="IJsonChart{TSelf, TBeat}"/>, while directory and archive storage are format-agnostic
-/// transports provided here and by <see cref="IArchiveLevel{TSelf}"/>.
+/// transports provided here and by <see cref="IArchiveLevel{TSelf, TChart}"/>.
 /// </summary>
 /// <typeparam name="TSelf">The concrete level type itself.</typeparam>
 /// <typeparam name="TChart">The concrete chart type stored in this level.</typeparam>
