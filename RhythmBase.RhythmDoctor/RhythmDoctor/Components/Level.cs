@@ -40,7 +40,7 @@ public partial class Level :
 	/// </summary>
 	/// <param name="mainChart">The main chart of the level. Cannot be <c>null</c>.</param>
 	/// <param name="charts">Additional charts keyed by file name.</param>
-	public Level(Chart mainChart, IReadOnlyDictionary<string, Chart>? charts = null)
+	internal Level(Chart mainChart, IReadOnlyDictionary<string, Chart>? charts = null)
 	{
 		MainChart = mainChart ?? throw new ArgumentNullException(nameof(mainChart));
 		_charts = [];
@@ -58,7 +58,7 @@ public partial class Level :
 	/// <summary>
 	/// Gets the main chart of the level.
 	/// </summary>
-	public Chart MainChart { get; }
+	public Chart MainChart { get => Charts[DefaultChartName]; set => Charts[DefaultChartName] = value; }
 
 	/// <summary>
 	/// Gets the charts contained in this level, keyed by chart name. The main chart is registered
