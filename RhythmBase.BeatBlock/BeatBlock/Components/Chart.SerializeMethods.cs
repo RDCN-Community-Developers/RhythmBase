@@ -10,14 +10,14 @@ partial class Chart
 	/// <summary>
 	/// Loads a chart from a single file containing only the <c>chart</c> part (an array of chart
 	/// events). The <c>level</c> part is not loaded; the default level data applies. Use
-	/// <see cref="FromFile(string, string)"/> to read both documents together.
+	/// <see cref="FromFile(string, LevelReadConfig?)"/> to read both documents together.
 	/// </summary>
 	public static Chart FromFile(string filepath, LevelReadConfig? settings = null)
 		=> FromFileAsync(filepath, settings).GetAwaiter().GetResult();
 	/// <summary>
 	/// Asynchronously loads a chart from a single file containing only the <c>chart</c> part. The
 	/// <c>level</c> part is not loaded; the default level data applies. Use
-	/// <see cref="FromFileAsync(string, string, CancellationToken)"/> to read both documents together.
+	/// <see cref="FromFileAsync(string, string, LevelReadConfig?, CancellationToken)"/> to read both documents together.
 	/// </summary>
 	public static async Task<Chart> FromFileAsync(string filepath, LevelReadConfig? settings = null, CancellationToken cancellationToken = default)
 	{
@@ -46,13 +46,13 @@ partial class Chart
 	}
 	/// <summary>
 	/// Saves only the <c>chart</c> part of this chart (an array of chart events) to a single file.
-	/// Use <see cref="SaveToFile(string, string)"/> to write both documents together.
+	/// Use <see cref="SaveToFile(string, string, LevelWriteConfig?)"/> to write both documents together.
 	/// </summary>
 	public void SaveToFile(string filepath, LevelWriteConfig? settings = null)
 		=> SaveToFileAsync(filepath, settings).GetAwaiter().GetResult();
 	/// <summary>
 	/// Asynchronously saves only the <c>chart</c> part of this chart to a single file. Use
-	/// <see cref="SaveToFileAsync(string, string, CancellationToken)"/> to write both documents together.
+	/// <see cref="SaveToFileAsync(string, string, LevelWriteConfig?, CancellationToken)"/> to write both documents together.
 	/// </summary>
 	public async Task SaveToFileAsync(string filepath, LevelWriteConfig? settings = null, CancellationToken cancellationToken = default)
 	{
@@ -87,7 +87,7 @@ partial class Chart
 	/// <summary>
 	/// Reads a chart from a stream containing only the <c>chart</c> part (an array of chart events).
 	/// The <c>level</c> part is not loaded; the default level data applies. Use
-	/// <see cref="FromStream(Stream, Stream)"/> to read both documents together.
+	/// <see cref="FromStream(Stream, LevelReadConfig?)"/> to read both documents together.
 	/// </summary>
 	public static Chart FromStream(Stream chartStream, LevelReadConfig? settings = null)
 	{
@@ -100,7 +100,7 @@ partial class Chart
 	/// <summary>
 	/// Asynchronously reads a chart from a stream containing only the <c>chart</c> part. The
 	/// <c>level</c> part is not loaded; the default level data applies. Use
-	/// <see cref="FromStreamAsync(Stream, Stream, CancellationToken)"/> to read both documents together.
+	/// <see cref="FromStreamAsync(Stream, LevelReadConfig?, CancellationToken)"/> to read both documents together.
 	/// </summary>
 	public static Task<Chart> FromStreamAsync(Stream chartStream, LevelReadConfig? settings = null, CancellationToken cancellationToken = default)
 		=> Task.FromResult(FromStream(chartStream, settings));
@@ -127,7 +127,7 @@ partial class Chart
 		=> Task.FromResult(FromStream(chartStream, levelStream, settings));
 	/// <summary>
 	/// Saves only the <c>chart</c> part of this chart (an array of chart events) to a stream. Use
-	/// <see cref="SaveToStream(Stream, Stream)"/> to write both documents together.
+	/// <see cref="SaveToStream(Stream, Stream, LevelWriteConfig?)"/> to write both documents together.
 	/// </summary>
 	public void SaveToStream(Stream stream, LevelWriteConfig? settings = null)
 	{
@@ -138,7 +138,7 @@ partial class Chart
 	}
 	/// <summary>
 	/// Asynchronously saves only the <c>chart</c> part of this chart to a stream. Use
-	/// <see cref="SaveToStreamAsync(Stream, Stream, CancellationToken)"/> to write both documents together.
+	/// <see cref="SaveToStreamAsync(Stream, Stream, LevelWriteConfig?, CancellationToken)"/> to write both documents together.
 	/// </summary>
 	public Task SaveToStreamAsync(Stream stream, LevelWriteConfig? settings = null, CancellationToken cancellationToken = default)
 	{
@@ -170,7 +170,7 @@ partial class Chart
 	/// <summary>
 	/// Reads a chart from a JSON string containing only the <c>chart</c> part (an array of chart
 	/// events). The <c>level</c> part is not loaded; the default level data applies. Use
-	/// <see cref="FromJsonString(string, string)"/> to read both documents together.
+	/// <see cref="FromJsonString(string, LevelReadConfig?)"/> to read both documents together.
 	/// </summary>
 	public static Chart FromJsonString(string json, LevelReadConfig? settings = null)
 	{
@@ -199,7 +199,7 @@ partial class Chart
 	/// <summary>
 	/// Reads a chart from a <see cref="JsonDocument"/> containing only the <c>chart</c> part (an
 	/// array of chart events). The <c>level</c> part is not loaded; the default level data applies.
-	/// Use <see cref="FromJsonDocument(JsonDocument, JsonDocument)"/> to read both documents together.
+	/// Use <see cref="FromJsonDocument(JsonDocument, LevelReadConfig?)"/> to read both documents together.
 	/// </summary>
 	public static Chart FromJsonDocument(JsonDocument jsonDocument, LevelReadConfig? settings = null)
 	{
@@ -224,7 +224,7 @@ partial class Chart
 	}
 	/// <summary>
 	/// Serializes only the <c>chart</c> part of this chart (an array of chart events) to a JSON
-	/// string. Use <see cref="ToJsonString(out string, out string)"/> to serialize both documents together.
+	/// string. Use <see cref="ToJsonString(LevelWriteConfig?)"/> to serialize both documents together.
 	/// </summary>
 	public string ToJsonString(LevelWriteConfig? settings = null)
 	{

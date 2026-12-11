@@ -10,8 +10,7 @@ namespace RhythmBase.RhythmDoctor.Components.Lang;
 /// <remarks>
 /// Add <see cref="HitRecord"/>s before creating the playhead; the playhead wires
 /// <see cref="TickProvider"/> so <c>atLeastNPerfects</c> / <c>atLeastRank</c> are evaluated up to
-/// the current time. It also shares its timeline with <c>LastHit</c> conditions when no separate
-/// <see cref="PlayheadConfig.HitTimeline"/> is given.
+/// the current time.
 /// </remarks>
 public sealed class HitVariables : ExpressionContext, IRankSimulation, IPerfectsSimulation
 {
