@@ -31,6 +31,8 @@ public struct Hit
 	/// <param name="source">The source event for this hit.</param>
 	/// <param name="beat">The moment of pressing the beat.</param>
 	/// <param name="hold">The length of time the player held the beat.</param>
+	/// <param name="player">The player the beat will be hit by.</param>
+	/// <param name="mistakeWeight">The mistake weight for this hit.</param>
 	internal Hit(
 		BaseBeat source,
 		TickTime beat,
