@@ -246,7 +246,7 @@ public partial class ConverterGenerator
 			}
 			sb1.AppendLine($$"""
 					}
-				{{sb2.ToString()}}
+				{{sb2}}
 				}
 				""");
 			spc.AddSource($"EnumConverters.{registryId}.g.cs", sb1.ToString());
@@ -429,7 +429,7 @@ public partial class ConverterGenerator
 				arms.Add((SynReaderMatch(alias), read));
 			}
 			// JsonFlatten: 展平子属性到当前层级
-			AttributeData[] jsonFlattenAttrs = attrs.Where(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonFlattenAttrSmp)).ToArray();
+			AttributeData[] jsonFlattenAttrs = [.. attrs.Where(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonFlattenAttrSmp))];
 			if (jsonFlattenAttrs.Length > 0)
 			{
 				var parentType = UnwarpNullable(prop.Property.Type);
@@ -441,8 +441,7 @@ public partial class ConverterGenerator
 					int mode = attr.ConstructorArguments.Length >= 3 && attr.ConstructorArguments[2].Value is int m ? m : 3; // ReadWrite = 3
 					if ((mode & 1) == 0) continue; // bit 0 = ReadOnly
 
-					var subProp = parentType.GetMembers().FirstOrDefault(m => m.Name == subPropName) as IPropertySymbol;
-					if (subProp is null) continue;
+					if (parentType.GetMembers().FirstOrDefault(m => m.Name == subPropName) is not IPropertySymbol subProp) continue;
 
 					bool subIsNullable = subProp.Type.NullableAnnotation == NullableAnnotation.Annotated;
 					var subType = UnwarpNullable(subProp.Type);
@@ -537,40 +536,22 @@ public partial class ConverterGenerator
 						;
 	}
 
-	private class GenerateWritePropertyInfo
+	private class GenerateWritePropertyInfo(Compilation compilation, StringBuilder sb, (ITypeSymbol, INamedTypeSymbol)[] classGenMap, int index, ImmutableArray<AttributeData> attrs, INamedTypeSymbol? dftCvtrAttrSmp, INamedTypeSymbol? jsonEnumAttrSmp, bool isNullable, INamedTypeSymbol? jsonCvtr, int? timeEnum, string valueAccess, ITypeSymbol type, string alias, bool hasCondition)
 	{
-		public Compilation Compilation { get; set; }
-		public StringBuilder StringBuilder { get; set; }
-		public (ITypeSymbol, INamedTypeSymbol)[] ClassGenMap { get; set; }
-		public int Index { get; set; }
-		public ImmutableArray<AttributeData> Attrs { get; }
-		public INamedTypeSymbol? DftCvtrAttrSmp { get; }
-		public INamedTypeSymbol? JsonEnumAttrSmp { get; }
-		public bool IsNullable { get; }
-		public INamedTypeSymbol? JsonCvtr { get; }
-		public int? TimeEnum { get; }
-		public string ValueAccess { get; }
-		public ITypeSymbol Type { get; }
-		public string Alias { get; }
-		public bool HasCondition { get; }
-
-		public GenerateWritePropertyInfo(Compilation compilation, StringBuilder sb, (ITypeSymbol, INamedTypeSymbol)[] classGenMap, int index, ImmutableArray<AttributeData> attrs, INamedTypeSymbol? dftCvtrAttrSmp, INamedTypeSymbol? jsonEnumAttrSmp, bool isNullable, INamedTypeSymbol? jsonCvtr, int? timeEnum, string valueAccess, ITypeSymbol type, string alias, bool hasCondition)
-		{
-			Compilation = compilation;
-			StringBuilder = sb;
-			ClassGenMap = classGenMap;
-			Index = index;
-			Attrs = attrs;
-			DftCvtrAttrSmp = dftCvtrAttrSmp;
-			JsonEnumAttrSmp = jsonEnumAttrSmp;
-			IsNullable = isNullable;
-			JsonCvtr = jsonCvtr;
-			TimeEnum = timeEnum;
-			ValueAccess = valueAccess;
-			Type = type;
-			Alias = alias;
-			HasCondition = hasCondition;
-		}
+		public Compilation Compilation { get; set; } = compilation;
+		public StringBuilder StringBuilder { get; set; } = sb;
+		public (ITypeSymbol, INamedTypeSymbol)[] ClassGenMap { get; set; } = classGenMap;
+		public int Index { get; set; } = index;
+		public ImmutableArray<AttributeData> Attrs { get; } = attrs;
+		public INamedTypeSymbol? DftCvtrAttrSmp { get; } = dftCvtrAttrSmp;
+		public INamedTypeSymbol? JsonEnumAttrSmp { get; } = jsonEnumAttrSmp;
+		public bool IsNullable { get; } = isNullable;
+		public INamedTypeSymbol? JsonCvtr { get; } = jsonCvtr;
+		public int? TimeEnum { get; } = timeEnum;
+		public string ValueAccess { get; } = valueAccess;
+		public ITypeSymbol Type { get; } = type;
+		public string Alias { get; } = alias;
+		public bool HasCondition { get; } = hasCondition;
 	}
 	private BlockSyntax GenerateWriteBody(Compilation compilation, ClassGenCvtrInfo info, (ITypeSymbol, INamedTypeSymbol)[] classGenMap)
 	{
@@ -629,7 +610,7 @@ public partial class ConverterGenerator
 
 			// JsonFlatten: 展平子属性写入
 			var jsonFlattenAttrSmp = compilation.GetTypeByMetadataName(JsonFlattenAttrName);
-			AttributeData[] jsonFlattenAttrs = attrs.Where(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonFlattenAttrSmp)).ToArray();
+			AttributeData[] jsonFlattenAttrs = [.. attrs.Where(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonFlattenAttrSmp))];
 			if (jsonFlattenAttrs.Length > 0)
 			{
 				string? parentCondition = attrs.FirstOrDefault(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, condAttrSmp) && i.ConstructorArguments.Length == 1)?.ConstructorArguments[0].Value as string;
@@ -642,8 +623,7 @@ public partial class ConverterGenerator
 					int mode = attr.ConstructorArguments.Length >= 3 && attr.ConstructorArguments[2].Value is int m ? m : 3;
 					if ((mode & 2) == 0) continue; // bit 1 = WriteOnly
 
-					var subProp = parentType.GetMembers().FirstOrDefault(m => m.Name == subPropName) as IPropertySymbol;
-					if (subProp is null) continue;
+					if (parentType.GetMembers().FirstOrDefault(m => m.Name == subPropName) is not IPropertySymbol subProp) continue;
 
 					bool subIsNullable = subProp.Type.NullableAnnotation == NullableAnnotation.Annotated;
 					var subType = UnwarpNullable(subProp.Type);
@@ -844,7 +824,7 @@ public partial class ConverterGenerator
 			{
 				members.Add(SyntaxFactory.ClassDeclaration("EventConverterMap")
 					.AddModifiers(SyntaxFactory.Token(SyntaxKind.InternalKeyword), SyntaxFactory.Token(SyntaxKind.StaticKeyword))
-					.AddMembers(mapMethods.ToArray()));
+					.AddMembers([.. mapMethods]));
 			}
 
 			CompilationUnitSyntax unit = SyntaxFactory.CompilationUnit()
@@ -853,7 +833,7 @@ public partial class ConverterGenerator
 					SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("RhythmBase.Global.Serialization")),
 					SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("System.Text.Json")),
 					SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("RhythmBase.Global.Serialization.EnumConverter")).WithStaticKeyword(SyntaxFactory.Token(SyntaxKind.StaticKeyword)))
-				.AddMembers(SyntaxFactory.FileScopedNamespaceDeclaration(SyntaxFactory.ParseName(ns)).AddMembers(members.ToArray()))
+				.AddMembers(SyntaxFactory.FileScopedNamespaceDeclaration(SyntaxFactory.ParseName(ns)).AddMembers([.. members]))
 				.NormalizeWhitespace("\t");
 			ctx.AddSource($"Converters.{registryId}.g.cs", "// <auto-generated/>\n#nullable enable\n" + unit.ToFullString());
 		});
@@ -1149,7 +1129,7 @@ internal static class UnhandledFieldHelper
 
 			List<MemberDeclarationSyntax> members = [];
 			List<(ExpressionSyntax Type, ExpressionSyntax Differ)> registrations = [];
-			HashSet<string> emittedNames = new(StringComparer.Ordinal);
+			HashSet<string> emittedNames = [with(StringComparer.Ordinal)];
 
 			void EmitDiffer(INamedTypeSymbol classType)
 			{
@@ -1216,7 +1196,7 @@ internal static class UnhandledFieldHelper
 					SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("System.Text.Json")),
 					SyntaxFactory.UsingDirective(SyntaxFactory.ParseName("RhythmBase.Global.Diff")))
 				.AddMembers(SyntaxFactory.FileScopedNamespaceDeclaration(SyntaxFactory.ParseName($"RhythmBase.{registryId}.Diff"))
-					.AddMembers(members.ToArray()))
+					.AddMembers([.. members]))
 				.NormalizeWhitespace("\t");
 			spc.AddSource($"Differs.{registryId}.g.cs", "// <auto-generated/>\n#nullable enable\n" + unit.ToFullString());
 		});
@@ -1231,7 +1211,7 @@ internal static class UnhandledFieldHelper
 
 		const string writersType = "global::System.Collections.Generic.Dictionary<global::System.Type, global::System.Action<global::System.Text.Json.Utf8JsonWriter, object, global::RhythmBase.Global.Serialization.MetadataJsonSerializerOptions>>";
 		List<ExpressionSyntax> writers = [];
-		HashSet<string> emittedTypes = new(StringComparer.Ordinal);
+		HashSet<string> emittedTypes = [with(StringComparer.Ordinal)];
 		foreach ((ITypeSymbol typeSymbol, INamedTypeSymbol _) in classGenMap)
 		{
 			if (typeSymbol is not INamedTypeSymbol named || named.IsGenericType || named.TypeKind == TypeKind.Interface)
@@ -1286,7 +1266,7 @@ internal static class UnhandledFieldHelper
 
 	private static IEnumerable<PropertyGenerateConverterInfo> EnumerateDiffProperties(INamedTypeSymbol type)
 	{
-		HashSet<string> seen = new(StringComparer.Ordinal);
+		HashSet<string> seen = [with(StringComparer.Ordinal)];
 		for (INamedTypeSymbol? current = type; current is not null && current.SpecialType != SpecialType.System_Object; current = current.BaseType)
 		{
 			foreach (ISymbol member in current.GetMembers())

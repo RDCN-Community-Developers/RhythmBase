@@ -281,7 +281,7 @@ internal sealed class BeatBlockUpgrader : BeatBlockUpgraderBase
 
 		public static Event From(JsonElement source)
 		{
-			Dictionary<string, JsonElement> values = new(StringComparer.Ordinal);
+			Dictionary<string, JsonElement> values = [with(StringComparer.Ordinal)];
 			foreach (JsonProperty property in source.EnumerateObject())
 				values[property.Name] = property.Value;
 			return new Event(values);

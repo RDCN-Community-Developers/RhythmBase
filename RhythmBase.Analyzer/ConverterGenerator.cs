@@ -159,7 +159,7 @@ public partial class ConverterGenerator : IIncrementalGenerator
 
 	private static Dictionary<string, string> LoadEmbeddedTemplates()
 	{
-		Dictionary<string, string> dict = new(StringComparer.Ordinal);
+		Dictionary<string, string> dict = [with(StringComparer.Ordinal)];
 		System.Reflection.Assembly asm = typeof(ConverterGenerator).Assembly;
 		foreach (string name in asm.GetManifestResourceNames())
 		{
@@ -347,7 +347,7 @@ public partial class ConverterGenerator : IIncrementalGenerator
 				ClassGenAttr[] types,
 				var incomingDiagnostics
 				) = input;
-			List<Diagnostic> diagnostics = new(incomingDiagnostics);
+			List<Diagnostic> diagnostics = [with(incomingDiagnostics)];
 			INamedTypeSymbol eventTypeInterface = compilation.GetTypeByMetadataName(IEventTypeName) ?? throw new NotImplementedException("1111");
 			var fallbackAttr = compilation.GetTypeByMetadataName(JsonObjectSerializationFallbackAttrName);
 			List<EventTypeRegistryGenerationInfo> typesToGenerate = [];
@@ -356,7 +356,7 @@ public partial class ConverterGenerator : IIncrementalGenerator
 				INamedTypeSymbol baseType = classGen.RootType;
 				INamedTypeSymbol enumType = classGen.EnumType;
 				string enumPropertyName = classGen.TypePropertyName;
-				Dictionary<INamedTypeSymbol, HashSet<ISymbol>> dict = new(SymbolEqualityComparer.Default);
+				Dictionary<INamedTypeSymbol, HashSet<ISymbol>> dict = [with(SymbolEqualityComparer.Default)];
 				if (baseType is null || enumType is null)
 					continue;
 				ISymbol[] enumMembers = enumType?.GetMembers().Where(m => m.Kind == SymbolKind.Field).ToArray() ?? [];
@@ -376,10 +376,10 @@ public partial class ConverterGenerator : IIncrementalGenerator
 						fallbackType = fallbackTypes.FirstOrDefault();
 						break;
 				}
-				subEventClasses = subEventClasses.Where(c =>
+				subEventClasses = [.. subEventClasses.Where(c =>
 								!SymbolEqualityComparer.Default.Equals(c, fallbackType) &&
-								!IsDerivedFrom(c, fallbackType)).ToArray();
-				Dictionary<INamedTypeSymbol, ISymbol> EventTypeRegistry = new(SymbolEqualityComparer.Default);
+								!IsDerivedFrom(c, fallbackType))];
+				Dictionary<INamedTypeSymbol, ISymbol> EventTypeRegistry = [with(SymbolEqualityComparer.Default)];
 				foreach (var subClass in subEventClasses)
 				{
 					var property = subClass.GetMembers().FirstOrDefault(m => m.Kind == SymbolKind.Property && m.Name == enumPropertyName) as IPropertySymbol;
@@ -460,7 +460,7 @@ public partial class ConverterGenerator : IIncrementalGenerator
 						if (type.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attrType)))
 							result.Add(type);
 					}
-				return result.Distinct(SymbolEqualityComparer.Default).Cast<INamedTypeSymbol>().ToArray();
+				return [.. result.Distinct(SymbolEqualityComparer.Default).Cast<INamedTypeSymbol>()];
 			}
 			catch (Exception ex)
 			{

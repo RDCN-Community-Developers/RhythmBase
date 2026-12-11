@@ -100,8 +100,8 @@ internal sealed class RhythmDoctorUpgrader : RhythmDoctorUpgraderBase
 		JsonFieldValueFunc value) =>
 		pipeline.Add(new FieldUpgrader(key is null ? null : (int)key.Value, maxVersion, EventsPath, field, value: value));
 
-	private static JsonFieldValueFunc StringMap(IReadOnlyDictionary<string, string> map) =>
-		(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonPath path, string fieldName, JsonUpgradeContext context) =>
+	private static JsonFieldValueFunc StringMap(Dictionary<string, string> map) =>
+		(ref reader, writer, path, fieldName, context) =>
 		{
 			if (reader.TokenType != JsonTokenType.String) return false;
 			string? value = reader.GetString();

@@ -62,7 +62,7 @@ public partial class ConverterGenerator
 
 		// JsonUnit 单位转换
 		var jsonUnitAttrSmp = compilation.GetTypeByMetadataName(JsonUnitAttrName);
-		AttributeData[] unitAttrs = attrs.Where(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonUnitAttrSmp)).ToArray();
+		AttributeData[] unitAttrs = [.. attrs.Where(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonUnitAttrSmp))];
 		if (unitAttrs.Length > 0 && TryEmitUnitReadSyntax(info, unitAttrs) is StatementSyntax unitStatement)
 			return unitStatement;
 
@@ -187,7 +187,7 @@ public partial class ConverterGenerator
 		}
 		else
 		{
-			AttributeData[] members = unitAttrs.Where(a => a.ConstructorArguments.Length >= 2 && a.ConstructorArguments[0].Value is string).ToArray();
+			AttributeData[] members = [.. unitAttrs.Where(a => a.ConstructorArguments.Length >= 2 && a.ConstructorArguments[0].Value is string)];
 			if (members.Length > 0)
 			{
 				string tmp = $"__unit{info.Index}";

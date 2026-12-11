@@ -46,7 +46,7 @@ public class ChartDictionary<TChart> : IDictionary<string, IChart>
 	/// </summary>
 	public ICollection<TChart> Values => _dict.Values;
 	/// <inheritdoc/>
-	ICollection<IChart> IDictionary<string, IChart>.Values => _dict.Values.Cast<IChart>().ToArray();
+	ICollection<IChart> IDictionary<string, IChart>.Values => [.. _dict.Values.Cast<IChart>()];
 	/// <inheritdoc/>
 	public int Count => _dict.Count;
 	/// <inheritdoc/>

@@ -34,7 +34,7 @@ internal sealed class EventScheduler
 	internal EventScheduler(Chart chart)
 	{
 		int order = 0;
-		_events = chart
+		_events = [.. chart
 			.Select(e =>
 			{
 				float tick = e.TickTime.Tick;
@@ -48,8 +48,7 @@ internal sealed class EventScheduler
 			.OrderBy(x => x.Tick)
 			.ThenBy(x => x.Phase)
 			.ThenBy(x => x.Y)
-			.ThenBy(x => x.Order)
-			.ToArray();
+			.ThenBy(x => x.Order)];
 	}
 
 	private EventScheduler(ScheduledEvent[] events, int cursor)

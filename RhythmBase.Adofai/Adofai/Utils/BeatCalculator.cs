@@ -404,7 +404,7 @@ public partial class BeatCalculator
 			else
 			{
 				newBpm = 0f;
-				List<SetSpeed> same = setSpeeds.Where(s => s.AngleOffset == offset).ToList();
+				List<SetSpeed> same = [.. setSpeeds.Where(s => s.AngleOffset == offset)];
 				for (int k = 0; k < same.Count; k++)
 				{
 					if (same[k].SpeedType == SpeedType.Bpm)
