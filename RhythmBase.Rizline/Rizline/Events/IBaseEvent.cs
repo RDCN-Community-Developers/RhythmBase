@@ -7,8 +7,4 @@ namespace RhythmBase.Rizline.Events;
 /// </summary>
 public interface IBaseEvent : IEvent<EventType, TickTime>
 {
-	/// <summary>
-	/// The event type discriminator.
-	/// </summary>
-	public EventType Type { get; }
 }
