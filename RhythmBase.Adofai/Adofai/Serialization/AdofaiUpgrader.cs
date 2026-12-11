@@ -408,9 +408,9 @@ internal sealed class AdofaiLevelUpgrader : JsonObjectUpgrader
 			_properties.Add(new KeyValuePair<string, JsonElement>(name, value));
 		}
 
-		public void SetString(string name, string value) => Set(name, JsonSerializer.SerializeToElement(value));
+		public void SetString(string name, string value) => Set(name, JsonSerializer.SerializeToElement(value, PrimitiveJsonSerializerContext.Default.String));
 
-		public void SetNumber(string name, double value) => Set(name, JsonSerializer.SerializeToElement(value));
+		public void SetNumber(string name, double value) => Set(name, JsonSerializer.SerializeToElement(value, PrimitiveJsonSerializerContext.Default.Double));
 
 		public void Write(Utf8JsonWriter writer)
 		{

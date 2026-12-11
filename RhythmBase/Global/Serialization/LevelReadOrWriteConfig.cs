@@ -172,7 +172,7 @@ public class LevelWriteConfig : LevelReadOrWriteConfig
 	public bool WriteAligned { get; set; }
 	/// <summary>
 	/// Gets or sets the directory used to locate referenced asset files when writing a ZIP archive.
-	/// Takes precedence over the level's own <see cref="ILevel.ResolvedDirectory"/> when specified.
+	/// Takes precedence over the level's own <c>ResolvedDirectory</c> when specified.
 	/// </summary>
 	public string ResolvedDirectory { get; set; } = "";
 	/// <summary>

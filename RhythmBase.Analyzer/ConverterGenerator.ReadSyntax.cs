@@ -73,7 +73,7 @@ public partial class ConverterGenerator
 		// 自定义转换器
 		if (jsonCvtr is not null)
 		{
-			bool metadata = SymbolEqualityComparer.Default.Equals(jsonCvtr.BaseType.OriginalDefinition, compilation.GetTypeByMetadataName(MetadataJsonConverterTypeName));
+			bool metadata = SymbolEqualityComparer.Default.Equals(jsonCvtr.BaseType?.OriginalDefinition, compilation.GetTypeByMetadataName(MetadataJsonConverterTypeName));
 			return ReadAssign(valueAccess,
 				$"new {jsonCvtr.ToDisplayString()}().Read(ref reader, typeof({type.ToDisplayString()}), {(metadata ? "options" : "options.JsonSerializerOptions")})");
 		}
@@ -161,7 +161,7 @@ public partial class ConverterGenerator
 		string? raw;
 		if (jsonCvtr is not null)
 		{
-			raw = SymbolEqualityComparer.Default.Equals(jsonCvtr.BaseType.OriginalDefinition, compilation.GetTypeByMetadataName(MetadataJsonConverterTypeName))
+			raw = SymbolEqualityComparer.Default.Equals(jsonCvtr.BaseType?.OriginalDefinition, compilation.GetTypeByMetadataName(MetadataJsonConverterTypeName))
 				? $"new {jsonCvtr.ToDisplayString()}().Read(ref reader, typeof({type.ToDisplayString()}), options)"
 				: $"new {jsonCvtr.ToDisplayString()}().Read(ref reader, typeof({type.ToDisplayString()}), options.JsonSerializerOptions)";
 		}

@@ -56,10 +56,14 @@ public partial class ConverterGenerator
 			List<(INamedTypeSymbol Type, bool PascalCase, IFieldSymbol[] Members)> enums = [];
 			foreach (var (enumType, pascalCase, members) in enums1)
 			{
+				if (enumType is null || members is null)
+					continue;
 				enums.Add((enumType, pascalCase, members));
 			}
 			foreach (var (enumType, pascalCase, members) in enums2)
 			{
+				if (enumType is null || members is null)
+					continue;
 				enums.Add((enumType, pascalCase, members));
 			}
 			if (string.IsNullOrEmpty(registryId))
@@ -670,11 +674,11 @@ public partial class ConverterGenerator
 					if (subNullableCondition is not null)
 						body = SyntaxFactory.IfStatement(subNullableCondition, body);
 					if (!string.IsNullOrEmpty(subCondition))
-						body = SyntaxFactory.IfStatement(SynCondition(subCondition), body);
+						body = SyntaxFactory.IfStatement(SynCondition(subCondition!), body);
 					if (isNullable)
 						body = SyntaxFactory.IfStatement(SyntaxFactory.ParseExpression($"{parentAccess} is not null"), body);
 					if (!string.IsNullOrEmpty(parentCondition))
-						body = SyntaxFactory.IfStatement(SynCondition(parentCondition), body);
+						body = SyntaxFactory.IfStatement(SynCondition(parentCondition!), body);
 					statements.Add(body);
 				}
 			}
@@ -856,11 +860,11 @@ public partial class ConverterGenerator
 	}
 	private class EventTypeRegistryGenerationInfo
 	{
-		public INamedTypeSymbol RootClassType { get; set; }
-		public INamedTypeSymbol ClassTypeEnum { get; set; }
-		public IEnumerable<INamedTypeSymbol> Classes { get; set; }
-		public Dictionary<INamedTypeSymbol, HashSet<ISymbol>> EventTypeRegistry { get; set; }
-		public Dictionary<INamedTypeSymbol, ISymbol> ClassEnumDoubleMap { get; internal set; }
+		public INamedTypeSymbol RootClassType { get; set; } = null!;
+		public INamedTypeSymbol ClassTypeEnum { get; set; } = null!;
+		public IEnumerable<INamedTypeSymbol> Classes { get; set; } = null!;
+		public Dictionary<INamedTypeSymbol, HashSet<ISymbol>> EventTypeRegistry { get; set; } = null!;
+		public Dictionary<INamedTypeSymbol, ISymbol> ClassEnumDoubleMap { get; internal set; } = null!;
 		public INamedTypeSymbol? FallbackClassType { get; internal set; }
 		public ISymbol? FallbackClassTypeEnum { get; internal set; }
 		public List<Diagnostic> Diagnostics { get; set; } = [];
@@ -1202,7 +1206,7 @@ internal static class UnhandledFieldHelper
 			foreach (INamedTypeSymbol diffable in diffableTypes)
 				EmitDiffer(diffable);
 
-			members.Add(BuildDiffValue(registryId, classGenMap));
+			members.Add(BuildDiffValue(registryId!, classGenMap));
 			members.Add(BuildEventDifferMap(registrations));
 
 			CompilationUnitSyntax unit = SyntaxFactory.CompilationUnit()
