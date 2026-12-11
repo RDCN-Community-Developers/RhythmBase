@@ -81,7 +81,7 @@ public sealed class Test
 		}
 		lock (this)
 			level.SaveToZip("out.rdzip");
-		level = new Level(Chart.FromJsonString(level.MainChart.ToJsonString()));
+		level.MainChart = Chart.FromJsonString(level.MainChart.ToJsonString());
 	}
 	[TestMethod]
 	public void ReadWriteSpeedTest()

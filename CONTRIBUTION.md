@@ -71,7 +71,7 @@ RhythmBase                         ← Core library
 │   ├── Converters/                ← MetadataJsonConverter, MemberConverter, TypeConverterRegistry...
 │   └── Extensions/                ← LINQ queries, event navigation
 
-RhythmBase.Generator              ← Source generator
+RhythmBase.Analyzer               ← Source generator + diagnostic analyzer
 └── Based on attribute declarations in AssemblyInfo.cs, auto-generates:
     ├── EventConverterMap          ← Event enum → MemberConverter routing table
     ├── EventTypeRegistry          ← Type ↔ enum bidirectional mapping + classification queries
@@ -123,7 +123,7 @@ See [Tutorial.md](docs/Tutorial.md#ii-implementing-a-new-level-type).
 
 ### What the Generator Does
 
-The source generator (`RhythmBase.Generator`) is a Roslyn Incremental Source Generator that scans attribute declarations in the project at compile time and automatically generates the following code:
+The source generator (`RhythmBase.Analyzer`) is a Roslyn Incremental Source Generator that scans attribute declarations in the project at compile time and automatically generates the following code. The same assembly also hosts usage diagnostics.
 
 ```
 Scan attributes in AssemblyInfo.cs
@@ -170,7 +170,7 @@ Scan attributes in AssemblyInfo.cs
 After compilation, generated files can be found in the `obj/` directory:
 
 ```
-obj/Debug/net8.0/generated/RhythmBase.Generator/
+obj/Debug/net8.0/generated/RhythmBase.Analyzer/
 ├── Converters.RhythmDoctor.g.cs          ← Event converters + EventConverterMap
 ├── EnumConverters.RhythmDoctor.g.cs      ← Enum conversion extension methods
 ├── ConverterRegistry.g.cs                ← TypeConverterRegistry + FileMainEntryConverter

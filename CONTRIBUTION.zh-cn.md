@@ -72,7 +72,7 @@ RhythmBase                         ← 核心库
 │   ├── Converters/                ← MetadataJsonConverter, MemberConverter, TypeConverterRegistry...
 │   └── Extensions/                ← LINQ 查询, 事件导航
 
-RhythmBase.Generator              ← 源代码生成器
+RhythmBase.Analyzer               ← 源代码生成器 + 诊断分析器
 └── 根据 AssemblyInfo.cs 中的属性声明，自动生成：
     ├── EventConverterMap          ← 事件枚举 → MemberConverter 的路由表
     ├── EventTypeRegistry          ← 类型 ↔ 枚举的双向映射 + 分类查询
@@ -124,7 +124,7 @@ MemberConverter<T>           — 管 { } 内部的字段（单个事件的属性
 
 ### 生成器做什么
 
-源代码生成器（`RhythmBase.Generator`）是一个 Roslyn Incremental Source Generator，在编译时扫描项目中的属性声明，自动生成以下代码：
+源代码生成器（`RhythmBase.Analyzer`）是一个 Roslyn Incremental Source Generator，在编译时扫描项目中的属性声明，自动生成以下代码。同一程序集还承载使用诊断分析器。
 
 ```
 扫描 AssemblyInfo.cs 中的属性
@@ -171,7 +171,7 @@ MemberConverter<T>           — 管 { } 内部的字段（单个事件的属性
 编译后在 `obj/` 目录下可找到生成的文件：
 
 ```
-obj/Debug/net8.0/generated/RhythmBase.Generator/
+obj/Debug/net8.0/generated/RhythmBase.Analyzer/
 ├── Converters.RhythmDoctor.g.cs          ← 事件转换器 + EventConverterMap
 ├── EnumConverters.RhythmDoctor.g.cs      ← 枚举转换扩展方法
 ├── ConverterRegistry.g.cs                ← TypeConverterRegistry + FileMainEntryConverter
