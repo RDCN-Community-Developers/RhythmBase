@@ -13,7 +13,7 @@ namespace RhythmBase.BeatBlock.Components;
 /// A BeatBlock chart spans two documents: a <c>level</c> part (an object of shared events) and a
 /// <c>chart</c> part (an array of chart events). The single-document members of
 /// <see cref="IJsonChart{TSelf, TBeat}"/> read and write only the <c>chart</c> part, leaving the
-/// <c>level</c> part at the level default. The two-parameter overloads (e.g. <see cref="FromStream(Stream, Stream)"/>)
+/// <c>level</c> part at the level default. The two-parameter overloads (e.g. <see cref="FromStream(Stream, LevelReadConfig?)"/>)
 /// read and write both documents together.
 /// </remarks>
 public partial class Chart :

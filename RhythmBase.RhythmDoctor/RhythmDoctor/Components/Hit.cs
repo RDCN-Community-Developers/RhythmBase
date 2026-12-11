@@ -23,7 +23,13 @@ public struct Hit
 	/// Gets a value indicating whether this hit needs to be held down continuously.
 	/// </summary>
 	public readonly bool Holdable => Hold > 0f;
+	/// <summary>
+	/// The player.
+	/// </summary>
 	public readonly PlayerType Player { get; }
+	/// <summary>
+	/// The mistake weight.
+	/// </summary>
 	public readonly float MistakeWeitght { get; }
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Hit"/> struct.
