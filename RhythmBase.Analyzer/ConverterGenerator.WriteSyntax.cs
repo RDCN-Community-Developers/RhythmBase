@@ -49,7 +49,7 @@ public partial class ConverterGenerator
 		// 自定义转换器
 		if (jsonCvtr is not null)
 		{
-			string arg = SymbolEqualityComparer.Default.Equals(jsonCvtr.BaseType.OriginalDefinition, metadataJsonConverterType)
+			string arg = SymbolEqualityComparer.Default.Equals(jsonCvtr.BaseType?.OriginalDefinition, metadataJsonConverterType)
 				? "options"
 				: "options.JsonSerializerOptions";
 			return ([
@@ -201,7 +201,7 @@ public partial class ConverterGenerator
 		var alias = info.Alias;
 		if (jsonCvtr is not null)
 		{
-			string arg = SymbolEqualityComparer.Default.Equals(jsonCvtr.BaseType.OriginalDefinition, metadataJsonConverterType)
+			string arg = SymbolEqualityComparer.Default.Equals(jsonCvtr.BaseType?.OriginalDefinition, metadataJsonConverterType)
 				? "options"
 				: "options.JsonSerializerOptions";
 			return [

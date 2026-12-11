@@ -294,9 +294,9 @@ internal sealed class BeatBlockUpgrader : BeatBlockUpgraderBase
 		public bool GetBool(string key) => _values.TryGetValue(key, out JsonElement v) && v.ValueKind == JsonValueKind.True;
 
 		public void Set(string key, JsonElement value) => _values[key] = value;
-		public void SetString(string key, string value) => _values[key] = JsonSerializer.SerializeToElement(value);
-		public void SetNumber(string key, double value) => _values[key] = JsonSerializer.SerializeToElement(value);
-		public void SetBool(string key, bool value) => _values[key] = JsonSerializer.SerializeToElement(value);
+		public void SetString(string key, string value) => _values[key] = JsonSerializer.SerializeToElement(value, PrimitiveJsonSerializerContext.Default.String);
+		public void SetNumber(string key, double value) => _values[key] = JsonSerializer.SerializeToElement(value, PrimitiveJsonSerializerContext.Default.Double);
+		public void SetBool(string key, bool value) => _values[key] = JsonSerializer.SerializeToElement(value, PrimitiveJsonSerializerContext.Default.Boolean);
 		public void Remove(string key) => _values.Remove(key);
 
 		/// <summary>format 12: order is null/0 and duration is null/0.</summary>

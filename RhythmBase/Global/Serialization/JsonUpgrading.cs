@@ -11,13 +11,21 @@ namespace RhythmBase.Global.Serialization;
 /// </summary>
 public readonly struct PathSegment
 {
+	/// <summary>The property name when this segment identifies an object member; otherwise <see langword="null"/>.</summary>
 	public readonly string? Property;
+	/// <summary>The array index when this segment identifies an array element; otherwise <c>-1</c>.</summary>
 	public readonly int Index;
 
+	/// <summary>Creates a property-name segment.</summary>
+	/// <param name="property">The property name.</param>
 	public PathSegment(string property) { Property = property; Index = -1; }
+	/// <summary>Creates an array-index segment.</summary>
+	/// <param name="index">The array index.</param>
 	public PathSegment(int index) { Property = null; Index = index; }
 
+	/// <summary>Gets whether this segment identifies an array element.</summary>
 	public bool IsIndex => Property is null;
+	/// <inheritdoc/>
 	public override string ToString() => IsIndex ? $"[{Index}]" : Property!;
 }
 
@@ -35,9 +43,13 @@ public readonly struct JsonPath
 		_count = count;
 	}
 
+	/// <summary>Gets the number of segments in this path.</summary>
 	public int Count => _count;
+	/// <summary>Gets the segment at the specified index.</summary>
+	/// <param name="i">The zero-based segment index.</param>
 	public PathSegment this[int i] => _segments[i];
 
+	/// <inheritdoc/>
 	public override string ToString()
 	{
 		StringBuilder sb = new("$");
@@ -59,21 +71,28 @@ public sealed class PathStack
 	private PathSegment[] _segments = new PathSegment[16];
 	private int _count;
 
+	/// <summary>Gets the current path.</summary>
 	public JsonPath Current => new(_segments, _count);
 
+	/// <summary>Pushes a property-name segment.</summary>
+	/// <param name="name">The property name.</param>
 	public void PushProperty(string name)
 	{
 		EnsureCapacity();
 		_segments[_count++] = new PathSegment(name);
 	}
 
+	/// <summary>Pushes an array-index segment.</summary>
+	/// <param name="index">The array index.</param>
 	public void PushIndex(int index)
 	{
 		EnsureCapacity();
 		_segments[_count++] = new PathSegment(index);
 	}
 
+	/// <summary>Pops the most recent segment.</summary>
 	public void Pop() => _count--;
+	/// <summary>Removes all segments.</summary>
 	public void Clear() => _count = 0;
 
 	private void EnsureCapacity()
@@ -106,6 +125,8 @@ public readonly struct PathPattern
 		}
 	}
 
+	/// <summary>Creates a compiled path pattern.</summary>
+	/// <param name="pattern">The pattern to compile, for example <c>$.events[*].ease</c>.</param>
 	public PathPattern(string pattern)
 	{
 		if (string.IsNullOrEmpty(pattern) || pattern[0] != '$')
@@ -142,6 +163,9 @@ public readonly struct PathPattern
 		_segments = list.ToArray();
 	}
 
+	/// <summary>Determines whether the specified path matches this pattern.</summary>
+	/// <param name="path">The path to test.</param>
+	/// <returns><see langword="true"/> when the path matches.</returns>
 	public bool Matches(in JsonPath path)
 	{
 		if (path.Count != _segments.Length) return false;
@@ -177,7 +201,9 @@ public abstract class JsonUpgradeState { }
 /// </summary>
 public sealed class JsonUpgradeContext
 {
+	/// <summary>Gets the source schema version being upgraded from.</summary>
 	public int SourceVersion { get; init; }
+	/// <summary>Gets the target schema version being upgraded to.</summary>
 	public int TargetVersion { get; init; }
 
 	/// <summary>
@@ -213,7 +239,9 @@ public sealed class JsonUpgradeContext
 /// </summary>
 public readonly struct FieldRewrite
 {
+	/// <summary>Gets whether the property should be removed.</summary>
 	public readonly bool Drop;
+	/// <summary>Gets the replacement property name, or <see langword="null"/> to keep the original name.</summary>
 	public readonly string? Name;
 
 	private FieldRewrite(bool drop, string? name)
@@ -222,8 +250,12 @@ public readonly struct FieldRewrite
 		Name = name;
 	}
 
+	/// <summary>Keeps the property under its original name.</summary>
 	public static readonly FieldRewrite Keep = new(false, null);
+	/// <summary>Removes the property.</summary>
 	public static readonly FieldRewrite Remove = new(true, null);
+	/// <summary>Renames the property.</summary>
+	/// <param name="name">The new property name.</param>
 	public static FieldRewrite Rename(string name) => new(false, name);
 }
 
@@ -391,10 +423,15 @@ public sealed class EventUpgrader : JsonEventUpgrader
 		_upgrade = upgrade;
 	}
 
+	/// <inheritdoc/>
 	public override int? Key => _key;
+	/// <inheritdoc/>
 	public override string? KeyName => _keyName;
+	/// <inheritdoc/>
 	public override int MaxVersion => _maxVersion;
+	/// <inheritdoc/>
 	public override bool Matches(in JsonPath path, JsonUpgradeContext context) => _path.Matches(path);
+	/// <inheritdoc/>
 	public override void Upgrade(JsonElement seed, Utf8JsonWriter writer, in JsonPath path, JsonUpgradeContext context) => _upgrade(seed, writer, path, context);
 }
 
@@ -446,16 +483,22 @@ public sealed class FieldUpgrader : JsonFieldUpgrader
 		_value = value;
 	}
 
+	/// <inheritdoc/>
 	public override int? Key => _key;
+	/// <inheritdoc/>
 	public override string? KeyName => _keyName;
+	/// <inheritdoc/>
 	public override int MaxVersion => _maxVersion;
 
+	/// <inheritdoc/>
 	public override bool Matches(in JsonPath path, string fieldName, JsonUpgradeContext context) =>
 		(_field is null || string.Equals(fieldName, _field, StringComparison.Ordinal)) && _path.Matches(path);
 
+	/// <inheritdoc/>
 	public override FieldRewrite Rewrite(in JsonPath path, string fieldName, JsonUpgradeContext context) =>
 		_rewrite?.Invoke(path, fieldName, context) ?? FieldRewrite.Keep;
 
+	/// <inheritdoc/>
 	public override bool TryUpgradeValue(ref Utf8JsonReader reader, Utf8JsonWriter writer, in JsonPath path, string fieldName, JsonUpgradeContext context) =>
 		_value?.Invoke(ref reader, writer, path, fieldName, context) ?? false;
 }
@@ -487,24 +530,36 @@ public sealed class JsonUpgradePipeline
 		AllowTrailingCommas = true,
 	};
 
+	/// <summary>Registers a field-level upgrader.</summary>
+	/// <param name="upgrader">The upgrader to add.</param>
+	/// <returns>This pipeline, for chaining.</returns>
 	public JsonUpgradePipeline Add(JsonFieldUpgrader upgrader)
 	{
 		_fieldUpgraders.Add(upgrader);
 		return this;
 	}
 
+	/// <summary>Registers an object-level upgrader.</summary>
+	/// <param name="upgrader">The upgrader to add.</param>
+	/// <returns>This pipeline, for chaining.</returns>
 	public JsonUpgradePipeline Add(JsonObjectUpgrader upgrader)
 	{
 		_objectUpgraders.Add(upgrader);
 		return this;
 	}
 
+	/// <summary>Registers an array-level upgrader.</summary>
+	/// <param name="upgrader">The upgrader to add.</param>
+	/// <returns>This pipeline, for chaining.</returns>
 	public JsonUpgradePipeline Add(JsonArrayUpgrader upgrader)
 	{
 		_arrayUpgraders.Add(upgrader);
 		return this;
 	}
 
+	/// <summary>Registers an event-level upgrader.</summary>
+	/// <param name="upgrader">The upgrader to add.</param>
+	/// <returns>This pipeline, for chaining.</returns>
 	public JsonUpgradePipeline Add(JsonEventUpgrader upgrader)
 	{
 		_eventUpgraders.Add(upgrader);
