@@ -19,6 +19,8 @@
 
 	<ItemGroup>
 	  <AdditionalFiles Include="Templates\_g_*_.cs" />
+	  <AdditionalFiles Include="AnalyzerReleases\AnalyzerReleases.Shipped.md" />
+	  <AdditionalFiles Include="AnalyzerReleases\AnalyzerReleases.Unshipped.md" />
 	</ItemGroup>
 
 	<ItemGroup>

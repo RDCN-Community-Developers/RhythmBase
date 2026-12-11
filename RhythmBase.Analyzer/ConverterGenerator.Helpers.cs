@@ -29,7 +29,7 @@ public partial class ConverterGenerator
 				var attr = context.Attributes[0];
 				var enumType = attr.ConstructorArguments[0].Value as INamedTypeSymbol;
 				var pascalCase = attr.ConstructorArguments[1].Value as bool? ?? true;
-				var members = enumType.GetMembers().OfType<IFieldSymbol>().Where(m => m.ConstantValue is not null).ToArray();
+				var members = enumType?.GetMembers().OfType<IFieldSymbol>().Where(m => m.ConstantValue is not null).ToArray();
 				return (enumType, pascalCase, members);
 			}).Collect();
 		var enums2 = context.SyntaxProvider.ForAttributeWithMetadataName(
@@ -755,9 +755,9 @@ public partial class ConverterGenerator
 				{
 					var t = c.ICGClassType;
 					var baseType = t.BaseType;
-					IClassGen? baseRecord = classes.FirstOrDefault(d => baseType.Equals(d.ICGClassType, SymbolEqualityComparer.Default));
+					IClassGen? baseRecord = classes.FirstOrDefault(d => baseType?.Equals(d.ICGClassType, SymbolEqualityComparer.Default)??false);
 					bool isDirectImplementation = t.TypeKind == TypeKind.Struct ||
-							baseType.Equals(classGen.Item2.RootType, SymbolEqualityComparer.Default);
+							(baseType?.Equals(classGen.Item2.RootType, SymbolEqualityComparer.Default) ?? false);
 					if (baseRecord is null && !isDirectImplementation) continue;
 					if (c is ClassGenCvtrInfo c1)
 					{
@@ -1002,7 +1002,7 @@ public static partial class EventTypeRegistry
 		if (_enum2type{{indexPostfix}} == null)
 			return Type.GetType($"{{info.RootClassType.ContainingNamespace.ToDisplayString()}}.{type}") ?? throw new InvalidOperationException(
 					$"Illegal Type: {type}.");
-		if (_enum2type{{indexPostfix}}.TryGetValue(type, out Type t))
+		if (_enum2type{{indexPostfix}}.TryGetValue(type, out Type? t))
 			return t;
 		throw new IllegalEventTypeException(type.ToString(), "This value does not exist in the {{info.ClassTypeEnum.ToDisplayString()}} enumeration.");
 	}

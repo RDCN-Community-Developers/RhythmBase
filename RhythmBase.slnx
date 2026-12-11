@@ -20,7 +20,7 @@
     <BuildDependency Project="RhythmBase.RhythmDoctor/RhythmBase.RhythmDoctor.csproj" />
     <BuildDependency Project="RhythmBase.Rizline/RhythmBase.Rizline.csproj" />
   </Project>
-  <Project Path="RhythmBase.Generator/RhythmBase.Generator.csproj" />
+  <Project Path="RhythmBase.Analyzer/RhythmBase.Analyzer.csproj" />
   <Project Path="RhythmBase.Test/RhythmBase.Test.csproj">
     <BuildDependency Project="RhythmBase.BeatBlock/RhythmBase.BeatBlock.csproj" />
     <BuildDependency Project="RhythmBase.RhythmDoctor/RhythmBase.RhythmDoctor.csproj" />

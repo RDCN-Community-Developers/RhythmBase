@@ -17,3 +17,5 @@ RD0009 | RhythmBase.Generator | Error | MissingTypeRegistrationRule
 RD0010 | RhythmBase.Generator | Error | NonGenericBaseConverterRule
 RD0011 | RhythmBase.Generator | Error | GenericTypeMissingConverterRule
 RD0012 | RhythmBase.Generator | Error | GenericConverterBaseMustBeNonGenericRule
+RB1001 | RhythmBase.Usage | Warning | ExtractedLevelNotDisposed
+RB1002 | RhythmBase.Usage | Info | PossibleExtractionNotDisposed
