@@ -160,7 +160,7 @@ public readonly struct PathPattern
 				throw new ArgumentException($"Unexpected char '{c}' at {i}.", nameof(pattern));
 			}
 		}
-		_segments = list.ToArray();
+		_segments = [.. list];
 	}
 
 	/// <summary>Determines whether the specified path matches this pattern.</summary>

@@ -33,7 +33,7 @@ public partial class ConverterGenerator
 		var metadataJsonConverterType = compilation.GetTypeByMetadataName(MetadataJsonConverterTypeName);
 
 		var jsonUnitAttrSmp = compilation.GetTypeByMetadataName(JsonUnitAttrName);
-		AttributeData[] unitAttrs = attrs.Where(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonUnitAttrSmp)).ToArray();
+		AttributeData[] unitAttrs = [.. attrs.Where(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonUnitAttrSmp))];
 		if (unitAttrs.Length > 0)
 			return (EmitUnitWriteSyntax(info, unitAttrs, metadataJsonConverterType, containingType), true);
 
@@ -164,7 +164,7 @@ public partial class ConverterGenerator
 			return list;
 		}
 
-		AttributeData[] members = unitAttrs.Where(a => a.ConstructorArguments.Length >= 2 && a.ConstructorArguments[0].Value is string).ToArray();
+		AttributeData[] members = [.. unitAttrs.Where(a => a.ConstructorArguments.Length >= 2 && a.ConstructorArguments[0].Value is string)];
 		if (members.Length > 0)
 		{
 			List<StatementSyntax> list = [SyntaxFactory.ParseStatement($"var {tmp} = {valueAccess};")];

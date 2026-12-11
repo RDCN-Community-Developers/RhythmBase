@@ -58,7 +58,7 @@ public class StreamDataSource : IJsonDataSource
                 byte[] single = new byte[firstRead];
                 Buffer.BlockCopy(rentBuf, 0, single, 0, firstRead);
                 dataSequence = new ReadOnlySequence<byte>(single);
-                _positionMap = escStream.PositionMap.ToArray();
+                _positionMap = [.. escStream.PositionMap];
                 return;
             }
 
@@ -79,7 +79,7 @@ public class StreamDataSource : IJsonDataSource
             }
 
             dataSequence = new ReadOnlySequence<byte>(head, 0, current, current.Memory.Length);
-            _positionMap = escStream.PositionMap.ToArray();
+            _positionMap = [.. escStream.PositionMap];
         }
         finally
         {

@@ -330,7 +330,7 @@ partial class Level
 #if NET8_0_OR_GREATER
 				string entryName = Path.GetRelativePath(tempDir, file).Replace('\\', '/');
 #else
-				string entryName = file.Substring(tempDir.Length + 1).Replace('\\', '/');
+				string entryName = file[(tempDir.Length + 1)..].Replace('\\', '/');
 #endif
 				archive.CreateEntryFromFile(file, entryName);
 			}

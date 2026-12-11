@@ -202,7 +202,7 @@ namespace AnalyzerTest
 		CSharpCompilationOptions compilationOptions = new(
 			OutputKind.DynamicallyLinkedLibrary,
 			nullableContextOptions: NullableContextOptions.Enable);
-		MetadataReference[] references = new[]
+		MetadataReference[] references = [.. new[]
 		{
 			typeof(object).Assembly.Location,
 			typeof(Task).Assembly.Location,
@@ -211,8 +211,7 @@ namespace AnalyzerTest
 			typeof(IDisposable).Assembly.Location,
 		}
 		.Distinct(StringComparer.OrdinalIgnoreCase)
-		.Select(path => MetadataReference.CreateFromFile(path))
-		.ToArray();
+		.Select(path => MetadataReference.CreateFromFile(path))];
 
 		CSharpCompilation compilation = CSharpCompilation.Create(
 			"AnalyzerTest",

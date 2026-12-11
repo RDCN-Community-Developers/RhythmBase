@@ -192,7 +192,7 @@ internal sealed class AdofaiLevelUpgrader : JsonObjectUpgrader
 		{
 			if (angleData.ValueKind == JsonValueKind.Array)
 			{
-				List<float> list = new(angleData.GetArrayLength());
+				List<float> list = [with(angleData.GetArrayLength())];
 				foreach (JsonElement item in angleData.EnumerateArray())
 					list.Add(item.ValueKind == JsonValueKind.Number && item.TryGetSingle(out float angle) ? angle : 0f);
 				return [.. list];
@@ -490,7 +490,7 @@ internal sealed class AdofaiLevelUpgrader : JsonObjectUpgrader
 		}
 
 		string[] parts = trimmed.Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-		List<float> list = new(parts.Length);
+		List<float> list = [with(parts.Length)];
 		foreach (string part in parts)
 		{
 			if (!float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed))

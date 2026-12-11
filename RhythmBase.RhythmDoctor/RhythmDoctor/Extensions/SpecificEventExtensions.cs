@@ -452,10 +452,9 @@ public static partial class Extensions
 			get
 			{
 				var next = e.NextOrDefault();
-				return e
+				return [.. e
 					.After<AdvanceTextDecoration>()
-					.TakeWhile(i => next is null || i.TickTime < next.TickTime)
-					.ToList();
+					.TakeWhile(i => next is null || i.TickTime < next.TickTime)];
 			}
 		}
 	}
