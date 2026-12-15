@@ -31,7 +31,6 @@ using IToken = Antlr4.Runtime.IToken;
 /// <see cref="ExpressionParser"/>.
 /// </summary>
 [System.CodeDom.Compiler.GeneratedCode("ANTLR", "4.13.2")]
-[System.CLSCompliant(false)]
 public interface IExpressionListener : IParseTreeListener {
 	/// <summary>
 	/// Enter a parse tree produced by <see cref="ExpressionParser.entry"/>.

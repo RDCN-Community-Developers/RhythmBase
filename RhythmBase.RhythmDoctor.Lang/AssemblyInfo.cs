@@ -1,1 +1,1 @@
-﻿[assembly: CLSCompliant(true)]
+﻿

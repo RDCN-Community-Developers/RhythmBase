@@ -246,7 +246,6 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 					}
 					catch (JsonException)
 					{
-							level.Dispose();
 							throw;
 					}
 					catch (Exception ex)

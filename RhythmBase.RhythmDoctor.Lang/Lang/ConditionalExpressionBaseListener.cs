@@ -36,7 +36,6 @@ using ParserRuleContext = Antlr4.Runtime.ParserRuleContext;
 /// </summary>
 [System.CodeDom.Compiler.GeneratedCode("ANTLR", "4.13.2")]
 [System.Diagnostics.DebuggerNonUserCode]
-[System.CLSCompliant(false)]
 public partial class ConditionalExpressionBaseListener : IConditionalExpressionListener {
 	/// <summary>
 	/// Enter a parse tree produced by <see cref="ConditionalExpressionParser.conditional"/>.
