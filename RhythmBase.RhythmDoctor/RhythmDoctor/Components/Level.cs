@@ -42,7 +42,8 @@ public partial class Level :
 	/// <param name="charts">Additional charts keyed by file name.</param>
 	internal Level(Chart mainChart, IReadOnlyDictionary<string, Chart>? charts = null)
 	{
-		MainChart = mainChart ?? throw new ArgumentNullException(nameof(mainChart));
+		if (mainChart is null)
+			throw new ArgumentNullException(nameof(mainChart));
 		_charts = [];
 		RegisterChart(DefaultChartName, mainChart);
 		if (charts is not null)
@@ -187,6 +188,12 @@ public partial class Level :
 	/// </summary>
 	public IEnumerator<IBaseEvent> GetEnumerator() => MainChart.GetEnumerator();
 	IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+	/// <summary>
+	/// Narrows the enumeration to events of the specified target type.
+	/// </summary>
+	/// <typeparam name="TTarget">The event type to filter for.</typeparam>
+	/// <returns>A new <see cref="IEventEnumerable{TTarget}"/> with the narrowed filter.</returns>
+	public IEventEnumerable<TTarget> OfType<TTarget>() where TTarget : IBaseEvent => MainChart.OfType<TTarget>();
 	/// <inheritdoc/>
 	public RhythmBase.Global.Components.RedBlackTree<TickTime, TypedEventCollection> EventsBeatOrder => MainChart.EventsBeatOrder;
 	/// <inheritdoc/>

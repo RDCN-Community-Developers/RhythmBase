@@ -372,7 +372,7 @@ using RhythmBase.RhythmDoctor.Extensions;
 using RhythmBase.RhythmDoctor.Components;
 
 // 按类型筛选
-var moves = rdlevel.OfEvent<MoveRow>();
+var moves = rdlevel.OfType<MoveRow>();
 
 // 按时间范围筛选
 var inRange = rdlevel.InRange(level.Calculator.TickOf(3), level.Calculator.TickOf(5));
@@ -381,7 +381,7 @@ var inRange = rdlevel.InRange(level.Calculator.TickOf(3), level.Calculator.TickO
 var atBeat = rdlevel.AtBeat(level.Calculator.TickOf(2, 1));
 
 // 组合条件
-var list = rdlevel.OfEvent<MoveRow>()
+var list = rdlevel.OfType<MoveRow>()
 	.Where(i => 0 <= i.Y && i.Y < 3)
 	.InRange(level.Calculator.TickOf(3), level.Calculator.TickOf(5));
 ```
@@ -390,7 +390,7 @@ RhythmDoctor 的 `Row` 与 `Decoration` 内部同样持有事件集合，因此�
 
 ```cs
 var list = rdlevel.Decorations[0]
-	.OfEvent<Tint>()
+	.OfType<Tint>()
 	.InRange(new TickTime(11, 1), new TickTime(13, 1));
 ```
 
@@ -671,7 +671,7 @@ foreach (var row in audioLevel.Rows)
 	};
 	vfxLevel.Rows.Add(row2);
 
-	foreach (var evt in row.OfEvent<BaseBeat>())
+	foreach (var evt in row.OfType<BaseBeat>())
 		row2.Add(evt);
 }
 

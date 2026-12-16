@@ -268,7 +268,7 @@ partial class BeatCalculator
 	{
 		// 同一 Tick 上只保留最后一个拍号/速度事件（游戏语义），避免线性扫描取到“先者”而实际生效值是“后者”。
 		List<CpbCache> cpbs = [];
-		foreach (SetCrotchetsPerBar e in Collection.OfEvent<SetCrotchetsPerBar>())
+		foreach (SetCrotchetsPerBar e in Collection.OfType<SetCrotchetsPerBar>())
 		{
 			(int bar, _) = e.TickTime;
 			CpbCache cache = new(e.TickTime.Tick, bar, e.CrotchetsPerBar);
@@ -280,7 +280,7 @@ partial class BeatCalculator
 		_cpbCache = [.. cpbs];
 
 		List<BpmCache> bpms = [];
-		foreach (BaseBeatsPerMinute e in Collection.OfEvent<BaseBeatsPerMinute>())
+		foreach (BaseBeatsPerMinute e in Collection.OfType<BaseBeatsPerMinute>())
 		{
 			BpmCache cache = new(e.TickTime.Tick, e.TickTime.TimeSpan, e.BeatsPerMinute);
 			if (bpms.Count > 0 && Math.Abs(bpms[^1].Tick - cache.Tick) <= TickEpsilon)

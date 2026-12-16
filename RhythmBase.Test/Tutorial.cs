@@ -86,7 +86,7 @@ namespace RhythmBase.Test;
         {
             // Find MoveRow events between bar 3 and 5, and in event rows 0 to 2
             IEnumerable<MoveRow> list = _rdlevel
-                .OfEvent<MoveRow>()
+                .OfType<MoveRow>()
                 .InRange(new(3, 1), new(5, 1))// From Bar 3 to 5
                 .Where(i => 0 <= i.Y && i.Y < 3);  // In event rows 0 to 2
         }
@@ -96,7 +96,7 @@ namespace RhythmBase.Test;
             _rdlevel.Decorations.Add([]);
             // Find the AddClassicBeat event in the row decoration between beat (11,1) and (13,1)
             IEnumerable<AddClassicBeat> list = _rdlevel.Decorations[0]
-                .OfEvent<AddClassicBeat>()
+                .OfType<AddClassicBeat>()
                 .InRange(
                     new TickTime(11, 1), // Start searching from bar 11, beat 1
                     new TickTime(13, 1)  // End searching at bar 13, beat 1
@@ -292,7 +292,7 @@ namespace RhythmBase.Test;
                 vfxLevel.Rows.Add(row2);
 
                 // Copy events within the row
-                BaseBeat[] evts = [.. row.OfEvent<BaseBeat>()];
+                BaseBeat[] evts = [.. row.OfType<BaseBeat>()];
                 foreach (BaseBeat evt in evts)
                     row2.Add(evt);
             }

@@ -109,7 +109,7 @@ public static partial class Extensions
 					};
 				}
 				SetRowXs? last = e.TickTime.BaseChart?
-						.OfEvent<SetRowXs>()
+						.OfType<SetRowXs>()
 						.InRange(null, e.TickTime)
 						.LastOrDefault(i => i.Active && e.IsBehind(i));
 				return last?.Pattern ?? "------";
@@ -123,7 +123,7 @@ public static partial class Extensions
 		{
 			if (index >= 7)
 				throw new InvalidOperationException("THIS IS 7TH BEAT GAMES!");
-			SetRowXs x = e.Parent?.OfEvent<SetRowXs>().LastOrDefault(i => i.Active && e.IsBehind(i)) ?? new();
+			SetRowXs x = e.Parent?.OfType<SetRowXs>().LastOrDefault(i => i.Active && e.IsBehind(i)) ?? new();
 			float synco = 0 <= x.SyncoBeat && x.SyncoBeat < (sbyte)index ? (float)((x.SyncoSwing == 0f) ? 0.5 : ((double)x.SyncoSwing)) : 0f;
 			return e.TickTime.DurationOffset(e.Tick * (index - synco));
 		}
@@ -132,7 +132,7 @@ public static partial class Extensions
 		/// </summary>
 		public BaseBeat[] Split()
 		{
-			SetRowXs? x = e.Parent?.OfEvent<SetRowXs>().LastOrDefault(i => i.Active && e.IsBehind(i));
+			SetRowXs? x = e.Parent?.OfType<SetRowXs>().LastOrDefault(i => i.Active && e.IsBehind(i));
 			return e.Split(x?.Pattern ?? PatternCollection.Default, x?.SyncoBeat ?? -1, x?.SyncoSwing ?? 0);
 		}
 		/// <summary>
@@ -283,7 +283,7 @@ public static partial class Extensions
 		/// The head <see cref="SetText"/> event of this <see cref="AdvanceTextDecoration"/> event.
 		/// </summary>
 		public SetText? Header => e.Parent?
-			.OfEvent<SetText>()
+			.OfType<SetText>()
 			.LastOrDefault(i => i.Active && e.IsBehind(i));
 	}
 	extension(PulseFreeTimeBeat e)
@@ -465,7 +465,7 @@ public static partial class Extensions
 		/// </summary>
 		public Audio PulseSoundAt(TickTime beat) =>
 				e.Parent?
-						.OfEvent<SetBeatSound>()
+						.OfType<SetBeatSound>()
 						.InRange(null, beat)
 						.LastOrDefault(i => i.Active)?.Sound ??
 						e.Sound;
@@ -476,7 +476,7 @@ public static partial class Extensions
 		{
 			return
 					e.Parent?
-							.OfEvent<ChangePlayersRows>()
+							.OfType<ChangePlayersRows>()
 							.InRange(null, beat)
 							.LastOrDefault(i => i.Active && i.Players[e.Index] != PlayerType.NoChange)?.Players[e.Index]
 							?? e.Player;
@@ -530,11 +530,11 @@ public static partial class Extensions
 		/// <summary>
 		/// Gets the index of the row at the specified beat.
 		/// </summary>
-		public int IndexAt(TickTime beat) => e.InRange(null, beat).OfEvent<ReorderRow>().LastOrDefault()?.Order ?? e.Index;
+		public int IndexAt(TickTime beat) => e.InRange(null, beat).OfType<ReorderRow>().LastOrDefault()?.Order ?? e.Index;
 		/// <summary>
 		/// Gets the room of the row at the specified beat.
 		/// </summary>
-		public RoomIndex RoomAt(TickTime beat) => e.InRange(null, beat).OfEvent<ReorderRow>().LastOrDefault()?.NewRoom ?? e.Room.Room;
+		public RoomIndex RoomAt(TickTime beat) => e.InRange(null, beat).OfType<ReorderRow>().LastOrDefault()?.NewRoom ?? e.Room.Room;
 	}
 	extension(SetVfxPreset e)
 	{
@@ -563,11 +563,11 @@ public static partial class Extensions
 		/// <summary>
 		/// Gets the depth of the decoration at the specified beat.
 		/// </summary>
-		public int DepthAt(TickTime beat) => e.InRange(null, beat).OfEvent<ReorderDecoration>().LastOrDefault()?.Depth ?? e.Depth;
+		public int DepthAt(TickTime beat) => e.InRange(null, beat).OfType<ReorderDecoration>().LastOrDefault()?.Depth ?? e.Depth;
 		/// <summary>
 		/// Gets the room of the decoration at the specified beat.
 		/// </summary>
-		public RoomIndex RoomAt(TickTime beat) => e.InRange(null, beat).OfEvent<ReorderDecoration>().LastOrDefault()?.NewRoom ?? e.Room.Room;
+		public RoomIndex RoomAt(TickTime beat) => e.InRange(null, beat).OfType<ReorderDecoration>().LastOrDefault()?.NewRoom ?? e.Room.Room;
 	}
 	/// <summary>
 	/// Getting controlled events.

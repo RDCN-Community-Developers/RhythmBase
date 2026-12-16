@@ -23,6 +23,12 @@ public interface IEventEnumerable<out TEvent>
 	/// Gets the type of events in the collection.
 	/// </summary>
 	RhythmBase.Global.Components.ReadOnlyEnumCollection<_g_EventType_> Types { get; }
+	/// <summary>
+	/// Narrows the enumeration to events of the specified target type, intersecting the current type filter.
+	/// </summary>
+	/// <typeparam name="TTarget">The more specific event type to filter for.</typeparam>
+	/// <returns>A new <see cref="IEventEnumerable{TTarget}"/> with the narrowed filter.</returns>
+	IEventEnumerable<TTarget> OfType<TTarget>() where TTarget : _g_IBaseEvent_;
 }
 
 
@@ -192,12 +198,19 @@ public class EventEnumerator<TEvent>(RhythmBase.Global.Components.RedBlackTree<_
 	/// </summary>
 	/// <typeparam name="TTarget">The more specific event type to filter for.</typeparam>
 	/// <returns>A new <see cref="IEventEnumerable{TTarget}"/> with the narrowed filter.</returns>
-	public IEventEnumerable<TTarget> OfEvent<TTarget>() where TTarget : _g_IBaseEvent_
+	public IEventEnumerable<TTarget> OfType<TTarget>() where TTarget : _g_IBaseEvent_
 	{
 		RhythmBase.Global.Components.ReadOnlyEnumCollection<_g_EventType_> types = this.types.Intersect(RhythmBase._g_registryId_.Serialization.EventTypeRegistry.ToEnums_g_eventTypeRegistryMethodSuffix_<TTarget>());
 		this.types = types;
 		return new EventEnumerator<TTarget>(collection, types, range);
 	}
+	/// <summary>
+	/// Narrows the enumeration to events of the specified target type, intersecting the current type filter.
+	/// </summary>
+	/// <typeparam name="TTarget">The more specific event type to filter for.</typeparam>
+	/// <returns>A new <see cref="IEventEnumerable{TTarget}"/> with the narrowed filter.</returns>
+	[System.Obsolete("Use OfType<T>() instead.")]
+	public IEventEnumerable<TTarget> OfEvent<TTarget>() where TTarget : _g_IBaseEvent_ => OfType<TTarget>();
 	/// <summary>
 	/// Replaces the current type filter with the specified collection of event types.
 	/// </summary>
@@ -358,6 +371,16 @@ public abstract class OrderedEventCollection<TEvent> : ICollection<TEvent>, IEve
 		return Remove;
 	}
 	internal IEnumerator<TEvent> GetEnumerator(_g_TickTime_? start, _g_TickTime_? end) => new EventEnumerator<TEvent>(EventsBeatOrder, Types, new _g_TickTimeRange_(start, end));
+	/// <summary>
+	/// Narrows the enumeration to events of the specified target type, intersecting the current type filter.
+	/// </summary>
+	/// <typeparam name="TTarget">The more specific event type to filter for.</typeparam>
+	/// <returns>A new <see cref="IEventEnumerable{TTarget}"/> with the narrowed filter.</returns>
+	public IEventEnumerable<TTarget> OfType<TTarget>() where TTarget : _g_IBaseEvent_
+	{
+		RhythmBase.Global.Components.ReadOnlyEnumCollection<_g_EventType_> types = Types.Intersect(RhythmBase._g_registryId_.Serialization.EventTypeRegistry.ToEnums_g_eventTypeRegistryMethodSuffix_<TTarget>());
+		return new EventEnumerator<TTarget>(EventsBeatOrder, types, _g_TickTimeRange_.Infinity);
+	}
 	/// <summary>
 	/// Returns an enumerator that iterates through the collection.
 	/// </summary>
