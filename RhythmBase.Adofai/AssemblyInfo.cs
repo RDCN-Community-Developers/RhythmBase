@@ -3,7 +3,12 @@ using RhythmBase.Adofai.Components.Filters;
 using RhythmBase.Adofai.Events;
 using RhythmBase.Adofai.Serialization;
 
-[assembly: RhythmBase.JsonConverterId(nameof(RhythmBase.Adofai))]
+[assembly: RhythmBase.AdapterId(nameof(RhythmBase.Adofai))]
+#if RHYTHMBASE_NO_GENERIC_ATTRIBUTES
+[assembly: RhythmBase.AdapterRawData(typeof(System.Text.Json.JsonElement), ConfigBaseType = typeof(RhythmBase.Global.Serialization.JsonLevelReadConfig))]
+#else
+[assembly: RhythmBase.AdapterRawData<System.Text.Json.JsonElement, RhythmBase.Global.Serialization.JsonLevelReadConfig>]
+#endif
 #if RHYTHMBASE_NO_GENERIC_ATTRIBUTES
 [assembly: RhythmBase.JsonConverterSourceType(typeof(IBaseEvent), typeof(EventType), typeof(RhythmBase.Adofai.Serialization.MemberConverter<>), nameof(IBaseEvent.Type))]
 [assembly: RhythmBase.JsonConverterSourceType(typeof(IFilter), typeof(AdvancedFilter), typeof(FilterMemberConverter<>), nameof(IFilter.Type))]

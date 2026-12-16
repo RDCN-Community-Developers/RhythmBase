@@ -105,6 +105,20 @@ public partial class ConverterGenerator : IIncrementalGenerator
 		"RhythmBase.Generator",
 		DiagnosticSeverity.Error,
 		isEnabledByDefault: true);
+	private static readonly DiagnosticDescriptor ConflictingAdapterIdRule = new(
+		"RD0013",
+		"Conflicting adapter IDs",
+		"AdapterIdAttribute value '{0}' conflicts with JsonConverterIdAttribute value '{1}'",
+		"RhythmBase.Generator",
+		DiagnosticSeverity.Error,
+		isEnabledByDefault: true);
+	private static readonly DiagnosticDescriptor InvalidAdapterRawDataRule = new(
+		"RD0014",
+		"Invalid adapter raw data registration",
+		"AdapterRawDataAttribute is invalid: {0}",
+		"RhythmBase.Generator",
+		DiagnosticSeverity.Error,
+		isEnabledByDefault: true);
 	private static ISymbol? GetEnumInitializerValue(IPropertySymbol propertySymbol, Compilation compilation)
 	{
 		var syntaxRefs = propertySymbol.DeclaringSyntaxReferences;
@@ -208,31 +222,49 @@ public partial class ConverterGenerator : IIncrementalGenerator
 			List<Diagnostic> diagnostics = [];
 			try
 			{
-				var attrType = compilation.GetTypeByMetadataName(JsonConverterIdAttrName);
-				if (attrType == null) return (default(string?), diagnostics);
-				var assembly = compilation.Assembly;
-				foreach (var attr in assembly.GetAttributes())
+				var adapterIdType = compilation.GetTypeByMetadataName(AdapterIdAttrName);
+				var legacyIdType = compilation.GetTypeByMetadataName(JsonConverterIdAttrName);
+				if (adapterIdType == null && legacyIdType == null) return (default(string?), diagnostics);
+				static bool IsValidNamespaceId(string? id)
 				{
-					if (SymbolEqualityComparer.Default.Equals(attr.AttributeClass, attrType))
+					return id is { Length: > 0 } value
+							&& value[0] is not '.'
+							&& !char.IsDigit(value[0])
+							&& value.All(c => char.IsLetterOrDigit(c) || c is '_' or '.');
+				}
+				string? adapterId = null;
+				string? legacyId = null;
+				Location? adapterLocation = null;
+				Location? legacyLocation = null;
+				AttributeData? adapterAttr = null;
+				AttributeData? legacyAttr = null;
+				foreach (var attr in compilation.Assembly.GetAttributes())
+				{
+					if (adapterIdType != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass, adapterIdType))
 					{
-						static bool IsValidNamespaceId(string? id)
-						{
-							return id is { Length: > 0 } value
-									&& value[0] is not '.'
-									&& !char.IsDigit(value[0])
-									&& value.All(c => char.IsLetterOrDigit(c) || c is '_' or '.');
-						}
-
-						var args = attr.ConstructorArguments;
-						string namespaceId = args[0].Value as string ?? "";
-
-						if (!IsValidNamespaceId(namespaceId))
-						{
-							diagnostics.Add(Diagnostic.Create(InvalidNamespaceIdRule, attr.ApplicationSyntaxReference?.GetSyntax().GetLocation(), namespaceId));
-						}
-						return (namespaceId, diagnostics);
+						adapterId = attr.ConstructorArguments[0].Value as string ?? "";
+						adapterLocation = attr.ApplicationSyntaxReference?.GetSyntax().GetLocation();
+						adapterAttr = attr;
+					}
+					else if (legacyIdType != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass, legacyIdType))
+					{
+						legacyId = attr.ConstructorArguments[0].Value as string ?? "";
+						legacyLocation = attr.ApplicationSyntaxReference?.GetSyntax().GetLocation();
+						legacyAttr = attr;
 					}
 				}
+				string? namespaceId = adapterId ?? legacyId;
+				if (adapterId is not null && legacyId is not null && adapterId != legacyId)
+				{
+					diagnostics.Add(Diagnostic.Create(ConflictingAdapterIdRule, adapterLocation ?? legacyLocation, adapterId, legacyId));
+				}
+				if (namespaceId is null) return (default(string?), diagnostics);
+				if (!IsValidNamespaceId(namespaceId))
+				{
+					diagnostics.Add(Diagnostic.Create(InvalidNamespaceIdRule, adapterLocation ?? legacyLocation, namespaceId));
+				}
+				_ = adapterAttr ?? legacyAttr;
+				return (namespaceId, diagnostics);
 			}
 			catch (Exception ex)
 			{
@@ -295,6 +327,185 @@ public partial class ConverterGenerator : IIncrementalGenerator
 				}
 				return (compilation, types.ToArray(), diagnostics);
 			});
+		var eventRegistryModelSourceInfo = context.CompilationProvider
+			.Select((compilation, ct) =>
+			{
+				var attrType = compilation.GetTypeByMetadataName(EventTypeRegistryAttrName);
+				var nonGenericAttrType = compilation.GetTypeByMetadataName(EventTypeRegistryNonGenericAttrName);
+				List<ClassGenAttr> types = [];
+				List<Diagnostic> diagnostics = [];
+				if (attrType == null && nonGenericAttrType == null)
+					return (compilation, types.ToArray(), diagnostics);
+				foreach (var attr in compilation.Assembly.GetAttributes())
+				{
+					INamedTypeSymbol? type;
+					INamedTypeSymbol? enumType;
+					string? enumPropertyName;
+					if (attrType != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass?.OriginalDefinition, attrType))
+					{
+						if (attr.AttributeClass?.TypeArguments is not { Length: 2 } typeArgs) continue;
+						type = typeArgs[0] as INamedTypeSymbol;
+						enumType = typeArgs[1] as INamedTypeSymbol;
+						enumPropertyName = attr.ConstructorArguments[0].Value as string;
+					}
+					else if (nonGenericAttrType != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass, nonGenericAttrType))
+					{
+						var args = attr.ConstructorArguments;
+						if (args.Length != 3) continue;
+						type = args[0].Value as INamedTypeSymbol;
+						enumType = args[1].Value as INamedTypeSymbol;
+						enumPropertyName = args[2].Value as string;
+					}
+					else
+					{
+						continue;
+					}
+					if (type is null) continue;
+					if (enumType is null || enumType.TypeKind != TypeKind.Enum)
+					{
+						diagnostics.Add(Diagnostic.Create(InvalidEnumTypeRule, type.Locations.FirstOrDefault(), enumType?.ToString() ?? "null"));
+						continue;
+					}
+					if (enumPropertyName is null) continue;
+					types.Add(new()
+					{
+						RootType = type,
+						EnumType = enumType,
+						RootConverterType = null!,
+						TypePropertyName = enumPropertyName,
+					});
+				}
+				return (compilation, types.ToArray(), diagnostics);
+			});
+		var allEventSourceInfo = eventRegistryModelSourceInfo.Combine(classEnumAttrPairInfo)
+			.Select((input, ct) =>
+			{
+				var (modelSources, legacySources) = input;
+				Compilation compilation = modelSources.Item1 ?? legacySources.Item1;
+				List<ClassGenAttr> types = [];
+				void AddIfMissing(ClassGenAttr candidate)
+				{
+					if (!types.Any(t =>
+						SymbolEqualityComparer.Default.Equals(t.RootType, candidate.RootType) &&
+						SymbolEqualityComparer.Default.Equals(t.EnumType, candidate.EnumType)))
+						types.Add(candidate);
+				}
+				foreach (var t in modelSources.Item2 ?? []) AddIfMissing(t);
+				foreach (var t in legacySources.Item2 ?? []) AddIfMissing(t);
+				List<Diagnostic> diagnostics = [.. (modelSources.Item3 ?? []), .. (legacySources.Item3 ?? [])];
+				return (compilation, types.ToArray(), diagnostics);
+			});
+		var adapterRawDataInfo = context.CompilationProvider
+			.Select((compilation, ct) =>
+			{
+				List<Diagnostic> diagnostics = [];
+				try
+				{
+					var attrType = compilation.GetTypeByMetadataName(AdapterRawDataAttrName);
+					var attrType1 = compilation.GetTypeByMetadataName(AdapterRawDataGenericAttrName);
+					var attrType2 = compilation.GetTypeByMetadataName(AdapterRawDataGeneric2AttrName);
+					if (attrType == null && attrType1 == null && attrType2 == null)
+						return (RawType: (ITypeSymbol?)null, ConfigBaseType: (INamedTypeSymbol?)null, Format: (string?)null, Diagnostics: diagnostics);
+					var defaultConfigBase = compilation.GetTypeByMetadataName("RhythmBase.Global.Serialization.LevelReadConfig");
+					var levelReadConfigSymbol = defaultConfigBase;
+					int registrationCount = 0;
+					foreach (var attr in compilation.Assembly.GetAttributes())
+					{
+						bool isNonGeneric = attrType != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass?.OriginalDefinition, attrType);
+						bool isGeneric1 = attrType1 != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass?.OriginalDefinition, attrType1);
+						bool isGeneric2 = attrType2 != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass?.OriginalDefinition, attrType2);
+						if (!isNonGeneric && !isGeneric1 && !isGeneric2)
+							continue;
+						registrationCount++;
+						Location? location = attr.ApplicationSyntaxReference?.GetSyntax().GetLocation();
+						if (registrationCount > 1)
+						{
+							diagnostics.Add(Diagnostic.Create(InvalidAdapterRawDataRule, location, "only one AdapterRawData registration is allowed per assembly"));
+							return (RawType: (ITypeSymbol?)null, ConfigBaseType: (INamedTypeSymbol?)null, Format: (string?)null, Diagnostics: diagnostics);
+						}
+						ITypeSymbol? rawType;
+						ITypeSymbol? configBaseTypeArg = null;
+						string? format = null;
+						if (isNonGeneric)
+						{
+							rawType = attr.ConstructorArguments.Length > 0 ? attr.ConstructorArguments[0].Value as ITypeSymbol : null;
+							foreach (var named in attr.NamedArguments)
+							{
+								if (named.Key == "ConfigBaseType")
+									configBaseTypeArg = named.Value.Value as ITypeSymbol;
+								else if (named.Key == "Format")
+									format = named.Value.Value as string;
+							}
+						}
+						else if (isGeneric1)
+						{
+							rawType = attr.AttributeClass?.TypeArguments is { Length: 1 } typeArgs1 ? typeArgs1[0] : null;
+							foreach (var named in attr.NamedArguments)
+								if (named.Key == "Format")
+									format = named.Value.Value as string;
+						}
+						else
+						{
+							if (attr.AttributeClass?.TypeArguments is { Length: 2 } typeArgs2)
+							{
+								rawType = typeArgs2[0];
+								configBaseTypeArg = typeArgs2[1];
+							}
+							else
+							{
+								rawType = null;
+							}
+							foreach (var named in attr.NamedArguments)
+								if (named.Key == "Format")
+									format = named.Value.Value as string;
+						}
+						if (rawType is null || rawType.TypeKind == TypeKind.Error)
+						{
+							diagnostics.Add(Diagnostic.Create(InvalidAdapterRawDataRule, location, "rawDataType must be a valid type"));
+							return (RawType: (ITypeSymbol?)null, ConfigBaseType: (INamedTypeSymbol?)null, Format: (string?)null, Diagnostics: diagnostics);
+						}
+						INamedTypeSymbol? configBase = defaultConfigBase;
+						if (configBaseTypeArg is not null)
+						{
+							if (configBaseTypeArg is not INamedTypeSymbol configBaseNamed)
+							{
+								diagnostics.Add(Diagnostic.Create(InvalidAdapterRawDataRule, location, "ConfigBaseType must be a named type"));
+								return (RawType: (ITypeSymbol?)null, ConfigBaseType: (INamedTypeSymbol?)null, Format: format, Diagnostics: diagnostics);
+							}
+							configBase = configBaseNamed;
+							if (levelReadConfigSymbol is not null && !IsDerivedFrom(configBaseNamed, levelReadConfigSymbol))
+							{
+								diagnostics.Add(Diagnostic.Create(InvalidAdapterRawDataRule, location, $"ConfigBaseType '{configBaseNamed}' must derive from LevelReadConfig"));
+								return (RawType: (ITypeSymbol?)null, ConfigBaseType: (INamedTypeSymbol?)null, Format: format, Diagnostics: diagnostics);
+							}
+						}
+						if (configBase is null)
+						{
+							diagnostics.Add(Diagnostic.Create(InvalidAdapterRawDataRule, location, "LevelReadConfig could not be resolved"));
+							return (RawType: (ITypeSymbol?)null, ConfigBaseType: (INamedTypeSymbol?)null, Format: format, Diagnostics: diagnostics);
+						}
+						return (RawType: rawType, ConfigBaseType: configBase, Format: format, Diagnostics: diagnostics);
+					}
+				}
+				catch (Exception ex)
+				{
+					exceptions.Add(ex);
+				}
+				return (RawType: (ITypeSymbol?)null, ConfigBaseType: (INamedTypeSymbol?)null, Format: (string?)null, Diagnostics: diagnostics);
+			});
+		var jsonGenerationEnabledInfo = context.CompilationProvider
+			.Select((compilation, ct) =>
+			{
+				var assembly = compilation.Assembly;
+				var legacyIdType = compilation.GetTypeByMetadataName(JsonConverterIdAttrName);
+				if (legacyIdType != null && assembly.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, legacyIdType)))
+					return true;
+				var sourceAttrType = compilation.GetTypeByMetadataName(JsonConverterSourceTypeAttrName);
+				var nonGenericSourceAttrType = compilation.GetTypeByMetadataName(JsonConverterSourceTypeNonGenericAttrName);
+				return assembly.GetAttributes().Any(attr =>
+					(sourceAttrType != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass?.OriginalDefinition, sourceAttrType)) ||
+					(nonGenericSourceAttrType != null && SymbolEqualityComparer.Default.Equals(attr.AttributeClass, nonGenericSourceAttrType)));
+			});
 		IncrementalValueProvider<IAssemblySymbol[]> allasms = context.CompilationProvider.Select((compilation, ct) =>
 		{
 			return compilation.References.Select(i => compilation.GetAssemblyOrModuleSymbol(i)).OfType<IAssemblySymbol>().Concat([compilation.Assembly]).ToArray();
@@ -339,7 +550,7 @@ public partial class ConverterGenerator : IIncrementalGenerator
 			}
 			return (null, null, null, null, null, null);
 		});
-		IncrementalValueProvider<EventTypeRegistryGenerationInfo[]> EventTypeRegistryInfo = classEnumAttrPairInfo
+		IncrementalValueProvider<EventTypeRegistryGenerationInfo[]> EventTypeRegistryInfo = allEventSourceInfo
 				.Select((input, ct) =>
 		{
 			(
@@ -348,9 +559,14 @@ public partial class ConverterGenerator : IIncrementalGenerator
 				var incomingDiagnostics
 				) = input;
 			List<Diagnostic> diagnostics = [with(incomingDiagnostics)];
-			INamedTypeSymbol eventTypeInterface = compilation.GetTypeByMetadataName(IEventTypeName) ?? throw new NotImplementedException("1111");
-			var fallbackAttr = compilation.GetTypeByMetadataName(JsonObjectSerializationFallbackAttrName);
 			List<EventTypeRegistryGenerationInfo> typesToGenerate = [];
+			if (compilation is null || types is null || types.Length == 0)
+				return typesToGenerate.ToArray();
+			INamedTypeSymbol? eventTypeInterface = compilation.GetTypeByMetadataName(IEventTypeName);
+			if (eventTypeInterface is null)
+				return typesToGenerate.ToArray();
+			var fallbackAttr = compilation.GetTypeByMetadataName(JsonObjectSerializationFallbackAttrName);
+			var eventFallbackAttr = compilation.GetTypeByMetadataName(EventTypeFallbackAttrName);
 			foreach (var classGen in types)
 			{
 				INamedTypeSymbol baseType = classGen.RootType;
@@ -363,7 +579,9 @@ public partial class ConverterGenerator : IIncrementalGenerator
 				ISymbol? fallbackEnumMember = null;
 				INamedTypeSymbol[] subTypes = [.. GetDerivedTypes(baseType, compilation)];
 				INamedTypeSymbol[] subEventClasses = [.. subTypes.Where(t => (t.TypeKind is TypeKind.Class or TypeKind.Struct) && !t.IsAbstract)];
-				IEnumerable<INamedTypeSymbol> fallbackTypes = subEventClasses.Where(c => c.GetAttributes().Any(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, fallbackAttr)));
+				IEnumerable<INamedTypeSymbol> fallbackTypes = subEventClasses.Where(c => c.GetAttributes().Any(a =>
+					(fallbackAttr != null && SymbolEqualityComparer.Default.Equals(a.AttributeClass, fallbackAttr)) ||
+					(eventFallbackAttr != null && SymbolEqualityComparer.Default.Equals(a.AttributeClass, eventFallbackAttr))));
 				INamedTypeSymbol? fallbackType = null;
 				switch (fallbackTypes.Count())
 				{
@@ -688,14 +906,15 @@ public partial class ConverterGenerator : IIncrementalGenerator
 			return [];
 		});
 
-		GenerateTypeConverterRegistry(context, registryInfo.Combine(jsonObjSlzLnksInfo));
-		GenerateConverter(context, (registryInfo.Combine(context.CompilationProvider)).Combine((jsonClassCvtrMapGenInfo.Combine(jsonObjSlzLnksInfo))));
-		GenerateDiff(context, (registryInfo.Combine(context.CompilationProvider)).Combine(jsonClassCvtrMapGenInfo.Combine(jsonObjSlzLnksInfo)).Combine(diffableInfo));
-		GenerateEventTypeRegistry(context, registryInfo.Combine(context.CompilationProvider).Combine(EventTypeRegistryInfo));
-		GenerateEnumConverter(context, registryInfo);
-		GenerateOtherFiles(context, registryInfo.Combine(templates));
-		GenerateUpgrater(context, registryInfo.Combine(EventTypeRegistryInfo).Combine(templates));
+		GenerateTypeConverterRegistry(context, registryInfo.Combine(jsonObjSlzLnksInfo).Combine(jsonGenerationEnabledInfo));
+		GenerateConverter(context, (registryInfo.Combine(context.CompilationProvider)).Combine((jsonClassCvtrMapGenInfo.Combine(jsonObjSlzLnksInfo))).Combine(jsonGenerationEnabledInfo));
+		GenerateDiff(context, (registryInfo.Combine(context.CompilationProvider)).Combine(jsonClassCvtrMapGenInfo.Combine(jsonObjSlzLnksInfo)).Combine(diffableInfo).Combine(jsonGenerationEnabledInfo));
+		GenerateEventTypeRegistry(context, registryInfo.Combine(context.CompilationProvider).Combine(EventTypeRegistryInfo).Combine(jsonGenerationEnabledInfo));
+		GenerateEnumConverter(context, registryInfo.Combine(jsonGenerationEnabledInfo));
+		GenerateOtherFiles(context, registryInfo.Combine(templates).Combine(jsonGenerationEnabledInfo));
+		GenerateUpgrater(context, registryInfo.Combine(EventTypeRegistryInfo).Combine(templates).Combine(jsonGenerationEnabledInfo));
 		GenerateTickTimeType(context, registryInfo.Combine(tickTimeGenInfo).Combine(EventTypeRegistryInfo).Combine(templates));
+		GenerateAdapterRawDataConfig(context, registryInfo.Combine(adapterRawDataInfo).Combine(templates));
 
 	}
 
@@ -778,29 +997,53 @@ public partial class ConverterGenerator : IIncrementalGenerator
 		});
 	}
 
+	private void GenerateAdapterRawDataConfig(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<(((string?, List<Diagnostic>), (ITypeSymbol? RawType, INamedTypeSymbol? ConfigBaseType, string? Format, List<Diagnostic>)), Dictionary<string, string>)> incrementalValueProvider)
+	{
+		context.RegisterSourceOutput(incrementalValueProvider, (ctx, data) =>
+		{
+			var (((registryId, registryDiagnostics), (rawType, configBase, format, rawDiagnostics)), templates) = data;
+			foreach (var diag in registryDiagnostics)
+				ctx.ReportDiagnostic(diag);
+			foreach (var diag in rawDiagnostics)
+				ctx.ReportDiagnostic(diag);
+			if (string.IsNullOrEmpty(registryId) || registryId == CoreNs)
+				return;
+			if (rawType is null || configBase is null)
+				return;
+			string formatLiteral = format is null
+				? "null"
+				: "\"" + format.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+			string src = RenderTemplate(templates["_g_AdapterRawDataConfig_"],
+				("registryId", registryId),
+				("rawDataType", rawType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)),
+				("configBaseType", configBase.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)),
+				("formatLiteral", formatLiteral));
+			ctx.AddSource($"AdapterRawDataConfig.{registryId}.g.cs", src);
+		});
+	}
 	private const string CoreNs = "Global";
-	private void GenerateOtherFiles(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<((string?, List<Diagnostic>) registryInfo, Dictionary<string, string> templates)> incrementalValueProvider)
+	private void GenerateOtherFiles(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<(((string?, List<Diagnostic>) registryInfo, Dictionary<string, string> templates), bool jsonEnabled)> incrementalValueProvider)
 	{
 		context.RegisterSourceOutput(incrementalValueProvider, (context, registryInfoData) =>
 		{
-			var ((registryId, diagnostics), templates) = registryInfoData;
+			var (((registryId, diagnostics), templates), jsonEnabled) = registryInfoData;
 			foreach (var diag in diagnostics)
 				context.ReportDiagnostic(diag);
-			if (string.IsNullOrEmpty(registryId) || registryId == CoreNs)
+			if (!jsonEnabled || string.IsNullOrEmpty(registryId) || registryId == CoreNs)
 				return;
 			string src = RenderTemplate(templates["_g_FileMainEntryConverter_"],
 				("registryId", registryId));
 			context.AddSource($"FileMainEntryConverter.{registryId}.g.cs", src);
 		});
 	}
-	private static void GenerateUpgrater(IncrementalGeneratorInitializationContext cxt, IncrementalValueProvider<(((string?, List<Diagnostic>) Left, EventTypeRegistryGenerationInfo[] Right), Dictionary<string, string> templates)> incrementalValueProvider)
+	private static void GenerateUpgrater(IncrementalGeneratorInitializationContext cxt, IncrementalValueProvider<((((string?, List<Diagnostic>) Left, EventTypeRegistryGenerationInfo[] Right), Dictionary<string, string> templates), bool jsonEnabled)> incrementalValueProvider)
 	{
 		cxt.RegisterSourceOutput(incrementalValueProvider, (source, value) =>
 		{
-			(((var registryId, var diagnostics), EventTypeRegistryGenerationInfo[]? gens), var templates) = value;
+			var ((((registryId, diagnostics), gens), templates), jsonEnabled) = value;
 			foreach (var diag in diagnostics)
 				source.ReportDiagnostic(diag);
-			if (string.IsNullOrEmpty(registryId))
+			if (!jsonEnabled || string.IsNullOrEmpty(registryId))
 				return;
 			bool multiple = gens?.Length > 1;
 			StringBuilder sb = new();

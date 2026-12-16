@@ -18,6 +18,13 @@ partial class ConverterGenerator
 	private const string JsonConverterLinkAttrName = "RhythmBase.JsonConverterLinkAttribute`2";
 	private const string JsonConverterLinkNonGenericAttrName = "RhythmBase.JsonConverterLinkAttribute";
 	private const string JsonConverterIdAttrName = "RhythmBase.JsonConverterIdAttribute";
+	private const string AdapterIdAttrName = "RhythmBase.AdapterIdAttribute";
+	private const string AdapterRawDataAttrName = "RhythmBase.AdapterRawDataAttribute";
+	private const string AdapterRawDataGenericAttrName = "RhythmBase.AdapterRawDataAttribute`1";
+	private const string AdapterRawDataGeneric2AttrName = "RhythmBase.AdapterRawDataAttribute`2";
+	private const string EventTypeRegistryAttrName = "RhythmBase.EventTypeRegistryAttribute`2";
+	private const string EventTypeRegistryNonGenericAttrName = "RhythmBase.EventTypeRegistryAttribute";
+	private const string EventTypeFallbackAttrName = "RhythmBase.EventTypeFallbackAttribute";
 	private const string JsonConverterSourceTypeAttrName = "RhythmBase.JsonConverterSourceTypeAttribute`2";
 	private const string JsonConverterSourceTypeNonGenericAttrName = "RhythmBase.JsonConverterSourceTypeAttribute";
 	private const string JsonFlattenAttrName = "RhythmBase.JsonFlattenAttribute";

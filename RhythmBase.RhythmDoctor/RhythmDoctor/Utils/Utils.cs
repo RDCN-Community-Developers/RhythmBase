@@ -50,8 +50,9 @@ public static class Utils
 	{
 		settings ??= new LevelWriteConfig();
 		JsonSerializerOptions options = new();
-		options.WriteIndented = settings.WriteIndented;
-		if (settings.EnableUnsafeRelaxedJsonEscaping)
+		JsonLevelWriteConfig? jsonSettings = settings as JsonLevelWriteConfig;
+		options.WriteIndented = jsonSettings?.WriteIndented ?? false;
+		if (jsonSettings?.EnableUnsafeRelaxedJsonEscaping == true)
 			options.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
 		//LevelConverter levelConverter = new()
 		//{

@@ -1,4 +1,3 @@
-using System.Text.Json;
 namespace RhythmBase.Global.Serialization;
 
 /// <summary>
@@ -15,20 +14,6 @@ public enum ZipProcessingMode
 	/// Extract and process all entries recursively.
 	/// </summary>
 	AllEntries,
-}
-/// <summary>
-/// Event arguments for an unreadable event that could not be parsed.
-/// </summary>
-public class UnreadableEventArgs(JsonElement Item, string Reason) : EventArgs
-{
-	/// <summary>
-	/// The JSON element representing the unreadable event.
-	/// </summary>
-	public JsonElement Item { get; } = Item;
-	/// <summary>
-	/// A short explanation of why the event could not be parsed.
-	/// </summary>
-	public string Reason { get; } = Reason;
 }
 /// <summary>
 /// Event arguments for an inactive event encounter.
@@ -54,9 +39,9 @@ public class FileReferenceArgs(FileReference Reference) : EventArgs
 /// Settings used when reading or writing level data.
 /// </summary>
 /// <remarks>
-/// Controls JSON formatting, asset preloading, handling of inactive or unreadable events,
-/// collection of file references, and arbitrary custom data. Implementations are expected
-/// to honor these settings during import/export operations.
+/// Controls asset preloading, handling of inactive or unreadable events, collection of file
+/// references, and arbitrary custom data. JSON-specific options are provided by
+/// <see cref="JsonLevelReadConfig"/> and <see cref="JsonLevelWriteConfig"/>.
 /// </remarks>
 public class LevelReadOrWriteConfig
 {
@@ -94,7 +79,7 @@ public class LevelReadOrWriteConfig
 	/// Defines how unreadable events (malformed or unknown data) are handled.
 	/// </summary>
 	/// <remarks>
-	/// Common behaviors are to throw an exception, ignore the event, or store the raw JSON for later analysis.
+	/// Common behaviors are to throw an exception, ignore the event, or store the raw content for later analysis.
 	/// Default is to throw an exception unless configured otherwise.
 	/// </remarks>
 	public UnreadableEventHandling UnreadableEventsHandling { get; set; }
@@ -107,17 +92,6 @@ public class LevelReadOrWriteConfig
 	public void OnInactiveEventEncountered(ILevel level, IEvent item)
 			=> InactiveEventEncountered?.Invoke(level, new InactiveEventArgs(item));
 	/// <summary>
-	/// Handle a single unreadable JSON event according to <see cref="UnreadableEventsHandling"/>.
-	/// </summary>
-	/// <param name="level">The level containing the unreadable event.</param>
-	/// <param name="item">The JSON element representing the unreadable event.</param>
-	/// <param name="reason">A short explanation why the event could not be parsed.</param>
-	/// <remarks>
-	/// When configured to store unreadable events, implementations should add an entry via <see cref="UnreadableEventEncountered"/>.
-	/// </remarks>
-	public void OnUnreadableEventEncountered(ILevel level, JsonElement item, string reason)
-			=> UnreadableEventEncountered?.Invoke(level, new UnreadableEventArgs(item, reason));
-	/// <summary>
 	/// Raises the <see cref="FileReferenceEncountered"/> event when a file reference is encountered during read/write.
 	/// </summary>
 	/// <param name="level">The level containing the file reference.</param>
@@ -129,10 +103,6 @@ public class LevelReadOrWriteConfig
 	/// </summary>
 	public event EventHandler<InactiveEventArgs>? InactiveEventEncountered;
 	/// <summary>
-	/// Occurs when an unreadable event is encountered during read/write operations.
-	/// </summary>
-	public event EventHandler<UnreadableEventArgs>? UnreadableEventEncountered;
-	/// <summary>
 	/// Occurs when a file reference is encountered during read/write operations.
 	/// </summary>
 	public event EventHandler<FileReferenceArgs>? FileReferenceEncountered;
@@ -142,34 +112,6 @@ public class LevelReadOrWriteConfig
 /// </summary>
 public class LevelWriteConfig : LevelReadOrWriteConfig
 {
-	/// <summary>
-	/// When <c>true</c>, JSON serialization will allow certain characters to remain unescaped (unsafe relaxed escaping).
-	/// </summary>
-	/// <remarks>
-	/// This may improve human readability and compatibility with some consumers but can introduce security risks
-	/// (for example XSS) if untrusted data is serialized. Validate and sanitize input when enabling this flag.
-	/// </remarks>
-	public bool EnableUnsafeRelaxedJsonEscaping { get; set; }
-	/// <summary>
-	/// When <c>true</c>, JSON is written with human-friendly line breaks and spacing.
-	/// </summary>
-	/// <remarks>
-	/// Improves readability for most structures. Small inline values and very large lists/arrays
-	/// may be left compact (no per-item indentation) to avoid excessive whitespace and keep
-	/// compact data readable; this option focuses on human-friendly output rather than forcing
-	/// uniform indentation for every tiny or very large element.
-	/// </remarks>
-	public bool WriteIndented { get; set; }
-	/// <summary>
-	/// When <c>true</c>, property values within arrays/objects are aligned for improved human readability.
-	/// </summary>
-	/// <remarks>
-	/// Alignment attempts to line up numeric and string values across elements (column-style alignment).
-	/// The concrete serializer uses a custom no-indent writer (see <see cref="NoIndentScope"/>)
-	/// to produce aligned output without losing control of structural formatting. Enabling alignment may increase
-	/// output size and complexity of the write operation.
-	/// </remarks>
-	public bool WriteAligned { get; set; }
 	/// <summary>
 	/// Gets or sets the directory used to locate referenced asset files when writing a ZIP archive.
 	/// Takes precedence over the level's own <c>ResolvedDirectory</c> when specified.
@@ -196,51 +138,4 @@ public class LevelReadConfig : LevelReadOrWriteConfig
 	/// level's chart collection, resolving each referenced chart only once to avoid cycles and duplication.
 	/// </summary>
 	public bool LoadReferencedCharts { get; set; }
-	/// <summary>
-	/// Gets or sets the JSON deserialization strictness level.
-	/// </summary>
-	public JsonStrictness Strictness { get; set; } = JsonStrictness.Strict;
-	/// <summary>
-	/// Gets or sets whether to automatically upgrade level data to the latest version during deserialization.
-	/// </summary>
-	public bool UpgradeToLatest { get; set; } = true;
-
-	private readonly List<(Type matchType, string field, Func<object, JsonElement, bool> handler)> _userHandlers = [];
-
-	/// <summary>
-	/// Registers a user-level handler for a specific unhandled field on a specific type.
-	/// The handler is wrapped at registration time to accept <see cref="object"/>,
-	/// enabling interface-based dispatch without runtime reflection.
-	/// These handlers are transferred to <see cref="MetadataJsonSerializerOptions"/> at read time.
-	/// </summary>
-	/// <typeparam name="T">The object type.</typeparam>
-	/// <param name="fieldName">The JSON property name to handle.</param>
-	/// <param name="handler">The handler to invoke when the field is encountered.</param>
-	public void RegisterHandler<T>(string fieldName, UnhandledPropertyHandler<T> handler)
-	{
-		Func<object, JsonElement, bool> wrapped = (object target, JsonElement value) =>
-		{
-			if (target is T typed)
-				return handler(ref typed, value);
-			return false;
-		};
-		_userHandlers.Add((typeof(T), fieldName, wrapped));
-	}
-	/// <summary>
-	/// Registers a user-level handler that silently ignores a specific field on a specific type.
-	/// </summary>
-	/// <typeparam name="T">The object type.</typeparam>
-	/// <param name="fieldName">The JSON property name to ignore.</param>
-	public void RegisterIgnore<T>(string fieldName)
-	{
-		_userHandlers.Add((typeof(T), fieldName, (object _, JsonElement __) => true));
-	}
-
-	/// <summary>
-	/// Copies the registered user handlers into the target list.
-	/// </summary>
-	internal void CopyToUserHandlers(List<(Type, string, Func<object, JsonElement, bool>)> target)
-	{
-		target.AddRange(_userHandlers);
-	}
 }

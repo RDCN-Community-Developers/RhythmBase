@@ -2,7 +2,12 @@
 using RhythmBase.RhythmDoctor.Events;
 using System.Runtime.CompilerServices;
 
-[assembly: RhythmBase.JsonConverterId(nameof(RhythmBase.RhythmDoctor))]
+[assembly: RhythmBase.AdapterId(nameof(RhythmBase.RhythmDoctor))]
+#if RHYTHMBASE_NO_GENERIC_ATTRIBUTES
+[assembly: RhythmBase.AdapterRawData(typeof(System.Text.Json.JsonElement), ConfigBaseType = typeof(RhythmBase.Global.Serialization.JsonLevelReadConfig))]
+#else
+[assembly: RhythmBase.AdapterRawData<System.Text.Json.JsonElement, RhythmBase.Global.Serialization.JsonLevelReadConfig>]
+#endif
 #if RHYTHMBASE_NO_GENERIC_ATTRIBUTES
 [assembly: RhythmBase.JsonConverterSourceType(typeof(IBaseEvent), typeof(RhythmBase.RhythmDoctor.EventType), typeof(RhythmBase.RhythmDoctor.Serialization.MemberConverter<>), nameof(IBaseEvent.Type))]
 [assembly: RhythmBase.JsonConverterLink(typeof(Color), typeof(ColorConverter.RgbaHex))]

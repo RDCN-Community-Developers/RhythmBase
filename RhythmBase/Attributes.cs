@@ -33,6 +33,12 @@ public sealed class JsonObjectNotSerializableAttribute : Attribute { }
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
 public sealed class JsonObjectSerializationFallbackAttribute : Attribute { }
 /// <summary>
+/// Marks a class or struct as the fallback model for unknown event types.
+/// Only one type per game adapter may carry this attribute.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, AllowMultiple = false, Inherited = false)]
+public sealed class EventTypeFallbackAttribute : Attribute { }
+/// <summary>
 /// Excludes a property from JSON serialization, overriding the default behavior.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
@@ -208,7 +214,41 @@ public sealed class JsonConverterForAttribute(Type targetType) : Attribute { }
 /// <param name="namespaceId">The namespace identifier (e.g. "RhythmDoctor", "Adofai").</param>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
 public sealed class JsonConverterIdAttribute(string namespaceId) : Attribute { }
+/// <summary>
+/// Declares the namespace identifier for a game adapter, used by the source generator to organize
+/// generated adapter model code. JSON conversion code is generated only when JSON features are declared.
+/// </summary>
+/// <param name="namespaceId">The namespace identifier (e.g. "RhythmDoctor", "Adofai").</param>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
+public sealed class AdapterIdAttribute(string namespaceId) : Attribute { }
 #if RHYTHMBASE_NO_GENERIC_ATTRIBUTES
+/// <summary>
+/// Declares the raw payload type produced for unreadable events by a game adapter.
+/// The source generator uses this to emit adapter-specific RawData, event args, and config types.
+/// </summary>
+/// <param name="rawDataType">The strongly typed payload type (for example <c>JsonElement</c>).</param>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
+public sealed class AdapterRawDataAttribute(Type rawDataType) : Attribute
+{
+	/// <summary>
+	/// The base read config type for the generated adapter read config class.
+	/// Defaults to <see cref="RhythmBase.Global.Serialization.LevelReadConfig"/> when null.
+	/// </summary>
+	public Type? ConfigBaseType { get; set; }
+	// /// <summary>
+	// /// An optional format identifier, such as <c>"json"</c> or <c>"ma2"</c>.
+	// /// </summary>
+	// public string? Format { get; set; }
+}
+/// <summary>
+/// Declares the event type system for a game adapter without requiring JSON serialization.
+/// Used by the source generator to produce the event type registry and event enumerable model.
+/// </summary>
+/// <param name="interfaceType">The event interface (e.g. <c>IBaseEvent</c>).</param>
+/// <param name="enumType">The enum type representing event categories (e.g. <c>EventType</c>).</param>
+/// <param name="typeEnumPropertyName">The property on the event interface that returns the enum value.</param>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
+public sealed class EventTypeRegistryAttribute(Type interfaceType, Type enumType, string typeEnumPropertyName) : Attribute { }
 /// <summary>
 /// Links a public type to a custom converter in the generated <c>TypeConverterRegistry</c>.
 /// </summary>
@@ -242,6 +282,33 @@ public sealed class JsonConverterSourceTypeAttribute(Type interfaceType, Type en
 public sealed class AdapterTypeAttribute(Type chartType, Type levelType, Type calculatorType, Type tickTimeType, Type enumType, Type eventInterfaceType) : Attribute { }
 #else
 /// <summary>
+/// Declares the raw payload type produced for unreadable events by a game adapter.
+/// Uses the default <see cref="RhythmBase.Global.Serialization.LevelReadConfig"/> as the generated config base.
+/// </summary>
+/// <typeparam name="TRawDataType">The strongly typed payload type (for example <c>JsonElement</c>).</typeparam>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
+public sealed class AdapterRawDataAttribute<TRawDataType> : Attribute
+{
+	// /// <summary>
+	// /// An optional format identifier, such as <c>"json"</c> or <c>"ma2"</c>.
+	// /// </summary>
+	// public string? Format { get; set; }
+}
+/// <summary>
+/// Declares the raw payload type and config base type produced for unreadable events by a game adapter.
+/// </summary>
+/// <typeparam name="TRawDataType">The strongly typed payload type (for example <c>JsonElement</c>).</typeparam>
+/// <typeparam name="TConfigBaseType">The base read config type for the generated adapter read config class.</typeparam>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = false, Inherited = false)]
+public sealed class AdapterRawDataAttribute<TRawDataType, TConfigBaseType> : Attribute
+	where TConfigBaseType : RhythmBase.Global.Serialization.LevelReadConfig
+{
+	// /// <summary>
+	// /// An optional format identifier, such as <c>"json"</c> or <c>"ma2"</c>.
+	// /// </summary>
+	// public string? Format { get; set; }
+}
+/// <summary>
 /// Links a public type to a custom converter in the generated <c>TypeConverterRegistry</c>.
 /// </summary>
 /// <typeparam name="TObject">The type to register.</typeparam>
@@ -250,6 +317,18 @@ public sealed class AdapterTypeAttribute(Type chartType, Type levelType, Type ca
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
 public sealed class JsonConverterLinkAttribute<TObject, TConverter> : Attribute
 	where TConverter : System.Text.Json.Serialization.JsonConverter
+{ }
+/// <summary>
+/// Declares the event type system for a game adapter without requiring JSON serialization.
+/// Used by the source generator to produce the event type registry and event enumerable model.
+/// </summary>
+/// <typeparam name="TInterface">The event interface (e.g. <c>IBaseEvent</c>).</typeparam>
+/// <typeparam name="TEnum">The enum type representing event categories (e.g. <c>EventType</c>).</typeparam>
+/// <param name="typeEnumPropertyName">The property on the event interface that returns the enum value.</param>
+[AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
+public sealed class EventTypeRegistryAttribute<TInterface, TEnum>(string typeEnumPropertyName) : Attribute
+	where TInterface : class
+	where TEnum : struct, Enum
 { }
 /// <summary>
 /// Declares the event type system for a game adapter, linking an event interface, its category enum,

@@ -15,11 +15,11 @@ public partial class ConverterGenerator
 			.Replace("$r", "_rs")
 			.Replace("$w", "_ws");
 	}
-	private static void GenerateEventTypeRegistry(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<(((string?, List<Diagnostic>), Compilation), EventTypeRegistryGenerationInfo[])> registryInfo)
+	private static void GenerateEventTypeRegistry(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<((((string?, List<Diagnostic>), Compilation), EventTypeRegistryGenerationInfo[]), bool)> registryInfo)
 	{
 		context.RegisterSourceOutput(registryInfo, GenerateEventTypeUtils);
 	}
-	private static void GenerateEnumConverter(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<(string?, List<Diagnostic>)> registryInfo)
+	private static void GenerateEnumConverter(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<((string?, List<Diagnostic>), bool)> registryInfo)
 	{
 		var enums1 = context.SyntaxProvider.ForAttributeWithMetadataName(
 			JsonEnumCastingAttrName,
@@ -49,10 +49,11 @@ public partial class ConverterGenerator
 			).Collect();
 		context.RegisterSourceOutput(registryInfo.Combine(enums1.Combine(enums2)), (spc, registryInfoAndEnumSymbols) =>
 		{
-			((var registryId, var diagnostics), var enumSymbolsAll) = registryInfoAndEnumSymbols;
+			var (((registryId, diagnostics), jsonEnabled), (enums1, enums2)) = registryInfoAndEnumSymbols;
 			foreach (var diag in diagnostics)
 				spc.ReportDiagnostic(diag);
-			(var enums1, var enums2) = enumSymbolsAll;
+			if (!jsonEnabled)
+				return;
 			List<(INamedTypeSymbol Type, bool PascalCase, IFieldSymbol[] Members)> enums = [];
 			foreach (var (enumType, pascalCase, members) in enums1)
 			{
@@ -300,14 +301,15 @@ public partial class ConverterGenerator
 				yield return type;
 	}
 
-	private void GenerateTypeConverterRegistry(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<((string?, List<Diagnostic>) Left, (ITypeSymbol, INamedTypeSymbol)[] Right)> incrementalValueProvider)
+	private void GenerateTypeConverterRegistry(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<(((string?, List<Diagnostic>) Left, (ITypeSymbol, INamedTypeSymbol)[] Right), bool)> incrementalValueProvider)
 	{
 		context.RegisterSourceOutput(incrementalValueProvider, (ctx, data) =>
 	{
-		var ((left, diagnostics), right) = data;
+		var (((registryId, diagnostics), right), jsonEnabled) = data;
+		string? left = registryId;
 		foreach (var diag in diagnostics)
 			ctx.ReportDiagnostic(diag);
-		if (string.IsNullOrEmpty(left) || left == CoreNs)
+		if (!jsonEnabled || string.IsNullOrEmpty(left) || left == CoreNs)
 			return;
 		StringBuilder sb = new();
 		sb.AppendLine($$"""
@@ -709,11 +711,13 @@ public partial class ConverterGenerator
 		};
 	}
 
-	private void GenerateConverter(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<(((string?, List<Diagnostic>), Compilation), ((IClassGen[], ClassGenAttr)[], (ITypeSymbol, INamedTypeSymbol)[]))> jsonClassCvtrMapGenInfo)
+	private void GenerateConverter(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<((((string?, List<Diagnostic>), Compilation), ((IClassGen[], ClassGenAttr)[], (ITypeSymbol, INamedTypeSymbol)[])), bool)> jsonClassCvtrMapGenInfo)
 	{
 		context.RegisterSourceOutput(jsonClassCvtrMapGenInfo, (ctx, classGenInfoArray) =>
 		{
-			var (idAndCompilation, classGensAndClassGenMap) = classGenInfoArray;
+			var ((idAndCompilation, classGensAndClassGenMap), jsonEnabled) = classGenInfoArray;
+			if (!jsonEnabled)
+				return;
 			var ((registryId, diagnostics), compilation) = idAndCompilation;
 			var (classGens, classGenMap) = classGensAndClassGenMap;
 			foreach (var diag in diagnostics)
@@ -849,9 +853,9 @@ public partial class ConverterGenerator
 		public ISymbol? FallbackClassTypeEnum { get; internal set; }
 		public List<Diagnostic> Diagnostics { get; set; } = [];
 	}
-	private static void GenerateEventTypeUtils(SourceProductionContext spc, (((string?, List<Diagnostic>), Compilation), EventTypeRegistryGenerationInfo[]) classSymbols)
+	private static void GenerateEventTypeUtils(SourceProductionContext spc, ((((string?, List<Diagnostic>), Compilation), EventTypeRegistryGenerationInfo[]), bool) classSymbols)
 	{
-		((var registryId, var pipelineDiagnostics), var compilation, var infos) = (classSymbols.Item1.Item1, classSymbols.Item1.Item2, classSymbols.Item2);
+		((((var registryId, var pipelineDiagnostics), var compilation), var infos), var jsonEnabled) = classSymbols;
 		foreach (var diag in pipelineDiagnostics)
 			spc.ReportDiagnostic(diag);
 		foreach (var info in infos)
@@ -992,7 +996,7 @@ public static partial class EventTypeRegistry
 	}
 """);
 		}
-		if (infos.Length > 0 && !infos.Any(i => i.ClassTypeEnum.GetAttributes().Any(a => a.AttributeClass?.Equals(jsonEnumAttrSmp, SymbolEqualityComparer.Default) ?? false)))
+		if (jsonEnabled && infos.Length > 0 && !infos.Any(i => i.ClassTypeEnum.GetAttributes().Any(a => a.AttributeClass?.Equals(jsonEnumAttrSmp, SymbolEqualityComparer.Default) ?? false)))
 		{
 			sb.AppendLine($$"""
 	/// <summary>
@@ -1022,7 +1026,7 @@ public static partial class EventTypeRegistry
 """);
 
 		// Generate UnhandledFieldHelper with RegisterForXXX methods
-		bool hasAnyInterface = infos.Any(info => info.EventTypeRegistry.Keys.Any(t => t.TypeKind == TypeKind.Interface && info.EventTypeRegistry[t].Count > 0));
+		bool hasAnyInterface = jsonEnabled && infos.Any(info => info.EventTypeRegistry.Keys.Any(t => t.TypeKind == TypeKind.Interface && info.EventTypeRegistry[t].Count > 0));
 		if (hasAnyInterface)
 		{
 			var generatedMethods = new HashSet<string>();
@@ -1117,14 +1121,14 @@ internal static class UnhandledFieldHelper
 		spc.AddSource(filename, sb.ToString());
 	}
 
-	private void GenerateDiff(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<((((string?, List<Diagnostic>), Compilation), ((IClassGen[], ClassGenAttr)[], (ITypeSymbol, INamedTypeSymbol)[])), INamedTypeSymbol[])> provider)
+	private void GenerateDiff(IncrementalGeneratorInitializationContext context, IncrementalValueProvider<(((((string?, List<Diagnostic>), Compilation), ((IClassGen[], ClassGenAttr)[], (ITypeSymbol, INamedTypeSymbol)[])), INamedTypeSymbol[]), bool)> provider)
 	{
 		context.RegisterSourceOutput(provider, static (spc, data) =>
 		{
-			var ((((registryId, diagnostics), compilation), (classGens, classGenMap)), diffableTypes) = data;
+			var (((((registryId, diagnostics), compilation), (classGens, classGenMap)), diffableTypes), jsonEnabled) = data;
 			foreach (Diagnostic diag in diagnostics)
 				spc.ReportDiagnostic(diag);
-			if (string.IsNullOrEmpty(registryId) || registryId == CoreNs)
+			if (!jsonEnabled || string.IsNullOrEmpty(registryId) || registryId == CoreNs)
 				return;
 
 			List<MemberDeclarationSyntax> members = [];
