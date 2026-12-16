@@ -15,13 +15,15 @@ public static class JsonSerializerOptionsUtils
     /// <returns>A new <see cref="MetadataJsonSerializerOptions"/> instance.</returns>
     public static MetadataJsonSerializerOptions GetJsonSerializerOptionsForRead(LevelReadConfig settings)
     {
+        JsonLevelReadConfig? jsonSettings = settings as JsonLevelReadConfig;
         MetadataJsonSerializerOptions options = new()
-				{
-					JsonSerializerOptions = new(),
-					Strictness = settings.Strictness,
-          UpgradeToLatest = settings.UpgradeToLatest,
-				};
-        options.CopyUserHandlersFrom(settings);
+        {
+            JsonSerializerOptions = new(),
+            Strictness = jsonSettings?.Strictness ?? JsonStrictness.Strict,
+            UpgradeToLatest = jsonSettings?.UpgradeToLatest ?? true,
+        };
+        if (jsonSettings is not null)
+            options.CopyUserHandlersFrom(jsonSettings);
         options.ReadSettings = settings;
         return options;
     }
@@ -32,9 +34,10 @@ public static class JsonSerializerOptionsUtils
     /// <returns>A new <see cref="MetadataJsonSerializerOptions"/> instance.</returns>
     public static MetadataJsonSerializerOptions GetJsonSerializerOptionsForWrite(LevelWriteConfig settings)
     {
-        MetadataJsonSerializerOptions options = new() { JsonSerializerOptions = new(), WriteAligned = settings.WriteAligned };
-        options.JsonSerializerOptions.WriteIndented = settings.WriteIndented;
-        if (settings.EnableUnsafeRelaxedJsonEscaping)
+        JsonLevelWriteConfig? jsonSettings = settings as JsonLevelWriteConfig;
+        MetadataJsonSerializerOptions options = new() { JsonSerializerOptions = new(), WriteAligned = jsonSettings?.WriteAligned ?? false };
+        options.JsonSerializerOptions.WriteIndented = jsonSettings?.WriteIndented ?? false;
+        if (jsonSettings?.EnableUnsafeRelaxedJsonEscaping == true)
             options.JsonSerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
         options.WriteSettings = settings;
         return options;

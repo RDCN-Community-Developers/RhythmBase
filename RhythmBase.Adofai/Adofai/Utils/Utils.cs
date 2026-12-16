@@ -20,7 +20,7 @@ public static class Utils
 		MetadataJsonSerializerOptions options = new() { JsonSerializerOptions = new() };
 		options.ReadSettings = settings;
 		options.DirectoryName = filepath;
-		options.UpgradeToLatest = settings.UpgradeToLatest;
+		options.UpgradeToLatest = (settings as JsonLevelReadConfig)?.UpgradeToLatest ?? true;
 		return options;
 	}
 	/// <summary>
@@ -30,7 +30,7 @@ public static class Utils
 	{
 		settings ??= new LevelWriteConfig();
 		MetadataJsonSerializerOptions options = new() { JsonSerializerOptions = new() };
-		options.JsonSerializerOptions.WriteIndented = settings.WriteIndented;
+		options.JsonSerializerOptions.WriteIndented = (settings as JsonLevelWriteConfig)?.WriteIndented ?? false;
 		options.WriteSettings = settings;
 		options.DirectoryName = filepath;
 		return options;

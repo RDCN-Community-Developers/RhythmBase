@@ -109,7 +109,7 @@ public record class MetadataJsonSerializerOptions
 	/// <summary>
 	/// Copies user handlers from the specified settings instance.
 	/// </summary>
-	internal void CopyUserHandlersFrom(LevelReadConfig settings)
+	internal void CopyUserHandlersFrom(JsonLevelReadConfig settings)
 	{
 		settings.CopyToUserHandlers(_userHandlers);
 	}

@@ -88,7 +88,7 @@ public sealed class Test
 	{
 		{
 			List<(double, double)> results = [];
-			LevelReadConfig settings = new()
+			JsonLevelReadConfig settings = new()
 			{
 				InactiveEventsHandling = InactiveEventsHandling.Ignore,
 				UnreadableEventsHandling = UnreadableEventHandling.Store,
