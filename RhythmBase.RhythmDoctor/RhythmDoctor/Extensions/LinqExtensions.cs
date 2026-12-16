@@ -69,10 +69,10 @@ partial class Extensions
         /// <typeparam name="TEvent">The type of event to filter for.</typeparam>
         /// <returns>An <see cref="IEventEnumerable{TEvent}"/> containing only events of type <typeparamref name="TEvent"/>.</returns>
         /// <exception cref="NotSupportedException">Thrown if the provided <see cref="IEventEnumerable{TEvent}"/> is not supported.</exception>
+        [System.Obsolete("Use OfType<T>() instead.")]
         public IEventEnumerable<TEvent> OfEvent<TEvent>() where TEvent : IBaseEvent
         {
-            ReadOnlyEnumCollection<EventType> merged = EventTypeRegistry.ToEnums(typeof(TEvent)).Intersect(source.Types);
-            return new EventEnumerator<TEvent>(source.EventsBeatOrder, merged, source.Range as TickTimeRange? ?? new TickTimeRange(null, null));
+            return source.OfType<TEvent>();
         }
 
         /// <summary>

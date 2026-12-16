@@ -213,11 +213,11 @@ public static partial class Extensions
 		/// <summary>
 		/// Get all classic beat events and their variants.
 		/// </summary>
-		private IEnumerable<BaseBeat> ClassicBeats() => e.OfEvent<BaseBeat>().Where(i => i.Type == EventType.AddClassicBeat | i.Type == EventType.AddFreeTimeBeat | i.Type == EventType.PulseFreeTimeBeat);
+		private IEnumerable<BaseBeat> ClassicBeats() => e.OfType<BaseBeat>().Where(i => i.Type == EventType.AddClassicBeat | i.Type == EventType.AddFreeTimeBeat | i.Type == EventType.PulseFreeTimeBeat);
 		/// <summary>
 		/// Get all oneshot beat events.
 		/// </summary>
-		private IEnumerable<BaseBeat> OneshotBeats() => e.OfEvent<BaseBeat>().Where(i => i.Type == EventType.AddOneshotBeat);
+		private IEnumerable<BaseBeat> OneshotBeats() => e.OfType<BaseBeat>().Where(i => i.Type == EventType.AddOneshotBeat);
 
 		/// <summary>
 		/// Gets the room index of the row at the specified beat.
@@ -226,7 +226,7 @@ public static partial class Extensions
 		/// <returns>
 		/// The room index at the specified beat, or the row's default room if no <see cref="ReorderRow"/> event is found.
 		/// </returns>
-		public RoomIndex RoomOf(TickTime beat) => e.InRange(new(), beat).OfEvent<ReorderRow>().LastOrDefault()?.NewRoom ?? e.Room.Room;
+		public RoomIndex RoomOf(TickTime beat) => e.InRange(new(), beat).OfType<ReorderRow>().LastOrDefault()?.NewRoom ?? e.Room.Room;
 		/// <summary>
 		/// Get the row beat status
 		/// </summary>
@@ -324,7 +324,7 @@ public static partial class Extensions
 		/// <returns>
 		/// The depth value at the specified beat, or the decoration's default depth if no <see cref="ReorderDecoration"/> event is found.
 		/// </returns>
-		public int DepthOf(TickTime beat) => e.InRange(new(), beat).OfEvent<ReorderDecoration>().LastOrDefault()?.Depth ?? e.Depth;
+		public int DepthOf(TickTime beat) => e.InRange(new(), beat).OfType<ReorderDecoration>().LastOrDefault()?.Depth ?? e.Depth;
 
 		/// <summary>
 		/// Gets the room index of the decoration at the specified beat.
@@ -333,7 +333,7 @@ public static partial class Extensions
 		/// <returns>
 		/// The room index at the specified beat, or the decoration's default room if no <see cref="ReorderDecoration"/> event is found.
 		/// </returns>
-		public RoomIndex RoomOf(TickTime beat) => e.InRange(new(), beat).OfEvent<ReorderDecoration>().LastOrDefault()?.NewRoom ?? e.Room.Room;
+		public RoomIndex RoomOf(TickTime beat) => e.InRange(new(), beat).OfType<ReorderDecoration>().LastOrDefault()?.NewRoom ?? e.Room.Room;
 	}
 
 	extension<TEvent>(TEvent e) where TEvent : class, IBaseEvent

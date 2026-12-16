@@ -154,7 +154,7 @@ public sealed class Test
 		level.Add(cmt2);
 		level.Add(cpb2);
 		level.Add(cmt3);
-		foreach (SetCrotchetsPerBar cpb in level.OfEvent<SetCrotchetsPerBar>())
+		foreach (SetCrotchetsPerBar cpb in level.OfType<SetCrotchetsPerBar>())
 		{
 			Console.WriteLine(cpb);
 		}
@@ -165,7 +165,7 @@ public sealed class Test
 		Console.WriteLine();
 
 		level.Add(cpb1);
-		foreach (SetCrotchetsPerBar cpb in level.OfEvent<SetCrotchetsPerBar>())
+		foreach (SetCrotchetsPerBar cpb in level.OfType<SetCrotchetsPerBar>())
 		{
 			Console.WriteLine(cpb);
 		}
@@ -176,7 +176,7 @@ public sealed class Test
 		Console.WriteLine();
 
 		level.Remove(cpb1);
-		foreach (SetCrotchetsPerBar cpb in level.OfEvent<SetCrotchetsPerBar>())
+		foreach (SetCrotchetsPerBar cpb in level.OfType<SetCrotchetsPerBar>())
 		{
 			Console.WriteLine(cpb);
 		}
@@ -187,7 +187,7 @@ public sealed class Test
 		Console.WriteLine();
 
 		level.Add(cpb1);
-		foreach (SetCrotchetsPerBar cpb in level.OfEvent<SetCrotchetsPerBar>())
+		foreach (SetCrotchetsPerBar cpb in level.OfType<SetCrotchetsPerBar>())
 		{
 			Console.WriteLine(cpb);
 		}
