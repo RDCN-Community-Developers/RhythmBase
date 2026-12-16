@@ -1,8 +1,11 @@
 <Project>
 	<PropertyGroup>
 		<RhythmBaseUseGenericAttributes Condition="'$(RhythmBaseUseGenericAttributes)' == ''">true</RhythmBaseUseGenericAttributes>
+		<RhythmBaseUseProjectReferences Condition="'$(RhythmBaseUseProjectReferences)' == ''">false</RhythmBaseUseProjectReferences>
+		<RhythmBaseLocalFeed Condition="'$(RhythmBaseLocalFeed)' == ''"></RhythmBaseLocalFeed>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(RhythmBaseUseGenericAttributes)' == 'false'">
 		<DefineConstants>$(DefineConstants);RHYTHMBASE_NO_GENERIC_ATTRIBUTES</DefineConstants>
 	</PropertyGroup>
+	<Import Project="$(MSBuildThisFileDirectory)Directory.Build.local.props" Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.local.props')" />
 </Project>
