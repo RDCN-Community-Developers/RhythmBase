@@ -1,0 +1,35 @@
+<Project>
+	<PropertyGroup Condition="'$(RhythmBaseUseProjectReferences)' == 'true'">
+		<GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+	</PropertyGroup>
+
+	<ItemGroup Condition="'$(RhythmBaseConsumer)' == 'true'">
+		<PackageReference Include="RhythmBase" Version="$(RhythmBaseVersion)" Condition="'$(RhythmBaseUseProjectReferences)' != 'true'" />
+		<ProjectReference Include="$(MSBuildThisFileDirectory)RhythmBase\RhythmBase.csproj" Condition="'$(RhythmBaseUseProjectReferences)' == 'true'" />
+		<ProjectReference Include="$(MSBuildThisFileDirectory)RhythmBase.Analyzer\RhythmBase.Analyzer.csproj"
+		                  OutputItemType="Analyzer"
+		                  ReferenceOutputAssembly="false"
+		                  PrivateAssets="all"
+		                  Condition="'$(RhythmBaseUseProjectReferences)' == 'true'" />
+	</ItemGroup>
+
+	<Target Name="RhythmBasePushToLocalFeed"
+	        AfterTargets="Pack"
+	        Condition="'$(RhythmBaseUseProjectReferences)' != 'true'
+	                   and '$(Configuration)' == 'Release'
+	                   and '$(RhythmBaseLocalFeed)' != ''
+	                   and '$(CI)' != 'true'
+	                   and '$(IsPackable)' == 'true'
+	                   and '$(PackageId)' != 'RhythmBase.Test'
+	                   and $(PackageId.StartsWith('RhythmBase'))">
+		<PropertyGroup>
+			<_RhythmBasePackagePath>$([System.IO.Path]::Combine('$(PackageOutputPath)', '$(PackageId).$(PackageVersion).nupkg'))</_RhythmBasePackagePath>
+			<_RhythmBaseFallbackPackagePath>$([System.IO.Path]::Combine('$(PackageOutputPath)', '$(PackageId).$(Version).nupkg'))</_RhythmBaseFallbackPackagePath>
+		</PropertyGroup>
+		<MakeDir Directories="$(RhythmBaseLocalFeed)" Condition="!Exists('$(RhythmBaseLocalFeed)')" />
+		<Exec Command="dotnet nuget push &quot;$(_RhythmBasePackagePath)&quot; --source &quot;$(RhythmBaseLocalFeed)&quot;"
+		      Condition="Exists('$(_RhythmBasePackagePath)')" />
+		<Exec Command="dotnet nuget push &quot;$(_RhythmBaseFallbackPackagePath)&quot; --source &quot;$(RhythmBaseLocalFeed)&quot;"
+		      Condition="!Exists('$(_RhythmBasePackagePath)') and Exists('$(_RhythmBaseFallbackPackagePath)')" />
+	</Target>
+</Project>

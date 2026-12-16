@@ -376,4 +376,5 @@ MigrationBackup/
 .ionide/
 /RhythmBase.Analyzer/LevelEditorProperties*
 /nuget.config
+/Directory.Build.local.props
 /.kilo
