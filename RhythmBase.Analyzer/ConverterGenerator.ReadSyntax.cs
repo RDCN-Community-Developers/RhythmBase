@@ -92,63 +92,205 @@ public partial class ConverterGenerator
 		// 枚举
 		if (type.TypeKind == TypeKind.Enum)
 		{
+			string fieldLabel = valueAccess.Replace("\"", "\\\"");
 			if (
 				!attrs.Any(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, dftCvtrAttrSmp)) &&
 				type.GetAttributes().Any(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonEnumAttrSmp)))
 			{
-				string enumVar = $"enumValue{index}";
-				return SyntaxFactory.Block(SyntaxFactory.IfStatement(
-					SyntaxFactory.ParseExpression($"global::RhythmBase.Global.Serialization.EnumConverter.TryParse(ref reader, out {type.ToDisplayString()} {enumVar})"),
-					SyntaxFactory.ParseStatement($"{valueAccess} = {enumVar};"),
-					SyntaxFactory.ElseClause(SyntaxFactory.ParseStatement("return false;"))));
+				return ReadAssign(valueAccess,
+					$"global::RhythmBase.Global.Serialization.EnumConverter.ReadEnum(ref reader, options, \"{fieldLabel}\", default({type.ToDisplayString()}))");
 			}
-			return ReadAssign(valueAccess, $"({type.ToDisplayString()})reader.GetInt64()");
+			return ReadAssign(valueAccess,
+				$"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadNumericEnum<{type.ToDisplayString()}>(ref reader, options, \"{fieldLabel}\", default)");
 		}
 
 		// 默认类型
 		if (type.SpecialType is not SpecialType.None)
 		{
 			string method = GetJsonReadMethod(type);
-			string suffix = method == "String" && !isNullable ? " ?? \"\"" : "";
-			return ReadAssign(valueAccess, $"reader.Get{method}(){suffix}");
+			string fieldLabel = valueAccess.Replace("\"", "\\\"");
+			var rangeAttrType = compilation.GetTypeByMetadataName("RhythmBase.ValueRangeAttribute`1");
+			AttributeData? range = attrs.FirstOrDefault(a =>
+				rangeAttrType is not null &&
+				SymbolEqualityComparer.Default.Equals(a.AttributeClass?.OriginalDefinition, rangeAttrType) &&
+				a.ConstructorArguments.Length >= 2 &&
+				a.AttributeClass?.TypeArguments.Length == 1 &&
+				SymbolEqualityComparer.Default.Equals(a.AttributeClass.TypeArguments[0], type));
+			string? min = null, max = null;
+			if (range is not null)
+			{
+				min = FormatNumericConstant(range.ConstructorArguments[0].Value);
+				max = FormatNumericConstant(range.ConstructorArguments[1].Value);
+			}
+			switch (method)
+			{
+				case "String":
+					return ReadAssign(valueAccess, $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadString(ref reader, options, \"{fieldLabel}\")");
+				case "Boolean":
+					return ReadAssign(valueAccess, $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadBoolean(ref reader, options, \"{fieldLabel}\")");
+				case "Int32":
+					return ReadAssign(valueAccess, $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadInt32(ref reader, options, \"{fieldLabel}\", 0, {min ?? "int.MinValue"}, {max ?? "int.MaxValue"})");
+				case "Int64":
+					return ReadAssign(valueAccess, $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadInt64(ref reader, options, \"{fieldLabel}\")");
+				case "Single":
+					return ReadAssign(valueAccess, $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadSingle(ref reader, options, \"{fieldLabel}\", 0f, {min ?? "float.NegativeInfinity"}, {max ?? "float.PositiveInfinity"})");
+				case "Double":
+					return ReadAssign(valueAccess, $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadDouble(ref reader, options, \"{fieldLabel}\")");
+				default:
+					string suffix = method == "String" && !isNullable ? " ?? \"\"" : "";
+					return ReadAssign(valueAccess, $"reader.Get{method}(){suffix}");
+			}
 		}
 
 		// 其他：集合
 		if (IsConcreteEnumerable(type) is ITypeSymbol elementType)
 		{
 			string listType = $"System.Collections.Generic.List<{elementType.ToDisplayString()}>";
-			StatementSyntax whileLoop = SyntaxFactory.WhileStatement(
-				SyntaxFactory.ParseExpression("reader.Read() && reader.TokenType != JsonTokenType.EndArray"),
-				SyntaxFactory.Block(
-					SyntaxFactory.ParseStatement(ReadElementStatement(elementType, isNullable, jsonEnumAttrSmp)),
-					SyntaxFactory.ParseStatement("list.Add(elementValue);")));
-			StatementSyntax arrayIf = SyntaxFactory.IfStatement(
-				SyntaxFactory.ParseExpression("reader.TokenType == JsonTokenType.StartArray"),
-				SyntaxFactory.Block(whileLoop));
-			return SyntaxFactory.Block(
-				SyntaxFactory.ParseStatement($"var list = new {listType}();"),
-				arrayIf,
-				SyntaxFactory.ParseStatement($"{valueAccess} = [..list];"));
+			string fieldLabel = valueAccess.Replace("\"", "\\\"");
+			bool elementNullable = elementType.NullableAnnotation == NullableAnnotation.Annotated ||
+				elementType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+			string elementVar = $"elementValue{index}";
+			string elementRead = ReadElementStatement(elementType, elementNullable, jsonEnumAttrSmp, fieldLabel, elementVar);
+			string checkpoint = $"checkpoint{index}";
+			string completed = $"completed{index}";
+			string strictness = "global::RhythmBase.Global.Serialization.JsonStrictness";
+			string code = $$"""
+				{
+					var list = new {{listType}}();
+					if (reader.TokenType == JsonTokenType.StartArray)
+					{
+						bool {{completed}} = false;
+						while (reader.Read())
+						{
+							if (reader.TokenType == JsonTokenType.EndArray)
+							{
+								{{completed}} = true;
+								break;
+							}
+							var {{checkpoint}} = reader;
+							try
+							{
+								{{elementRead}}
+								list.Add({{elementVar}});
+							}
+							catch (Exception) when (options.Strictness != {{strictness}}.Strict)
+							{
+								reader = {{checkpoint}};
+								global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.SkipValue(ref reader);
+								if (options.Strictness == {{strictness}}.Corrective)
+									list.Add(default({{elementType.ToDisplayString()}})!);
+							}
+						}
+						if (!{{completed}} && options.Strictness == {{strictness}}.Strict)
+							throw new JsonException($"Unexpected end of array for '{{fieldLabel}}'.");
+					}
+					else if (options.Strictness == {{strictness}}.Strict)
+					{
+						throw new JsonException($"Expected StartArray token for '{{fieldLabel}}', got {reader.TokenType}.");
+					}
+					else if (options.Strictness == {{strictness}}.Corrective &&
+						reader.TokenType is not (JsonTokenType.StartObject or JsonTokenType.StartArray))
+					{
+						var {{checkpoint}} = reader;
+						try
+						{
+							{{elementRead}}
+							list.Add({{elementVar}});
+						}
+						catch (Exception)
+						{
+							reader = {{checkpoint}};
+							global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.SkipValue(ref reader);
+						}
+					}
+					else
+					{
+						global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.SkipValue(ref reader);
+					}
+					{{valueAccess}} = [.. list];
+				}
+				""";
+			StatementSyntax block = SyntaxFactory.ParseStatement(code);
+			if (isNullable)
+			{
+				return SyntaxFactory.IfStatement(
+					SyntaxFactory.ParseExpression("reader.TokenType == JsonTokenType.Null"),
+					SyntaxFactory.ParseStatement($"{valueAccess} = null;"),
+					SyntaxFactory.ElseClause(block));
+			}
+			return block;
 		}
 
 		return ReadAssign(valueAccess, $"TypeConverterRegistry.Read<{type.ToDisplayString()}>(ref reader, options)");
 	}
 
-	private string ReadElementStatement(ITypeSymbol elementType, bool isNullable, INamedTypeSymbol? jsonEnumAttrSmp)
+	private static string FormatNumericConstant(object? value)
 	{
-		if (elementType.SpecialType is not SpecialType.None)
+		return value switch
 		{
-			string method = GetJsonReadMethod(elementType);
-			string suffix = method == "String" && !isNullable ? " ?? \"\"" : "";
-			return $"var elementValue = reader.Get{method}(){suffix};";
-		}
-		if (elementType.TypeKind == TypeKind.Enum)
+			int i => i.ToString(System.Globalization.CultureInfo.InvariantCulture),
+			long l => l.ToString(System.Globalization.CultureInfo.InvariantCulture),
+			float f when float.IsPositiveInfinity(f) => "float.PositiveInfinity",
+			float f when float.IsNegativeInfinity(f) => "float.NegativeInfinity",
+			float f when float.IsNaN(f) => "float.NaN",
+			float f => FloatLiteral(f),
+			double d when double.IsPositiveInfinity(d) => "double.PositiveInfinity",
+			double d when double.IsNegativeInfinity(d) => "double.NegativeInfinity",
+			double d when double.IsNaN(d) => "double.NaN",
+			double d => d.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+			sbyte sb => sb.ToString(System.Globalization.CultureInfo.InvariantCulture),
+			byte b => b.ToString(System.Globalization.CultureInfo.InvariantCulture),
+			short s => s.ToString(System.Globalization.CultureInfo.InvariantCulture),
+			_ => "0",
+		};
+	}
+
+	private string ReadElementStatement(ITypeSymbol elementType, bool elementNullable, INamedTypeSymbol? jsonEnumAttrSmp, string fieldLabel, string elementVar)
+	{
+		ITypeSymbol valueType = elementType;
+		if (elementType.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T && elementType is INamedTypeSymbol nullableNamed && nullableNamed.TypeArguments.Length == 1)
+			valueType = nullableNamed.TypeArguments[0];
+
+		string expression;
+		if (valueType.SpecialType is not SpecialType.None)
 		{
-			if (elementType.GetAttributes().Any(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonEnumAttrSmp)))
-				return $"global::RhythmBase.Global.Serialization.EnumConverter.TryParse(reader.GetString(), out {elementType.ToDisplayString()} elementValue);";
-			return $"var elementValue = ({elementType.ToDisplayString()})reader.GetInt64();";
+			string method = GetJsonReadMethod(valueType);
+			string field = fieldLabel.Replace("\"", "\\\"");
+			expression = method switch
+			{
+				"String" => $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadString(ref reader, options, \"{field}\")",
+				"Boolean" => $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadBoolean(ref reader, options, \"{field}\")",
+				"Int32" => $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadInt32(ref reader, options, \"{field}\")",
+				"Int64" => $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadInt64(ref reader, options, \"{field}\")",
+				"Single" => $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadSingle(ref reader, options, \"{field}\")",
+				"Double" => $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadDouble(ref reader, options, \"{field}\")",
+				_ => $"reader.Get{method}()",
+			};
 		}
-		return $"var elementValue = TypeConverterRegistry.Read<{elementType.ToDisplayString()}>(ref reader, options);";
+		else if (valueType.TypeKind == TypeKind.Enum)
+		{
+			string field = fieldLabel.Replace("\"", "\\\"");
+			if (valueType.GetAttributes().Any(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonEnumAttrSmp)))
+				expression = $"global::RhythmBase.Global.Serialization.EnumConverter.ReadEnum(ref reader, options, \"{field}\", default({valueType.ToDisplayString()}))";
+			else
+				expression = $"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadNumericEnum<{valueType.ToDisplayString()}>(ref reader, options, \"{field}\", default)";
+		}
+		else
+		{
+			expression = $"TypeConverterRegistry.Read<{valueType.ToDisplayString()}>(ref reader, options)";
+		}
+
+		if (elementNullable)
+		{
+			return $$"""
+				{{elementType.ToDisplayString()}} {{elementVar}};
+				if (reader.TokenType == JsonTokenType.Null)
+					{{elementVar}} = default;
+				else
+					{{elementVar}} = {{expression}};
+				""";
+		}
+		return $"{elementType.ToDisplayString()} {elementVar} = {expression};";
 	}
 
 	/// <summary>Builds the JsonUnit read conversion block with syntax nodes.</summary>

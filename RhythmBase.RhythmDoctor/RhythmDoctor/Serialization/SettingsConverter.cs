@@ -27,33 +27,25 @@ internal class SettingsConverter : MetadataJsonConverter<Settings>
 			if (reader.ValueTextEquals("version"u8))
 			{
 				reader.Read();
-				if (options.Strictness == JsonStrictness.Strict)
-					settings.Version = reader.GetInt32();
-				else
-				{
-					settings.Version =
-						(reader.TokenType == JsonTokenType.Number && reader.TryGetInt32(out int v1)) ? v1 :
-						int.TryParse(reader.GetString(), out v1) ? v1 :
-						0;
-				}
+				settings.Version = JsonStrictnessPolicy.ReadInt32(ref reader, options, "version", 0);
 				options.Version = settings.Version;
 			}
 			else if (reader.ValueTextEquals("artist"u8) && reader.Read())
-				settings.Artist = reader.GetString() ?? "";
+				settings.Artist = JsonStrictnessPolicy.ReadString(ref reader, options, "artist", "", 256);
 			else if (reader.ValueTextEquals("song"u8) && reader.Read())
-				settings.Song = reader.GetString() ?? "";
-			else if (reader.ValueTextEquals("specialArtistType"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out SpecialArtistTypes value))
-				settings.SpecialArtistType = value;
+				settings.Song = JsonStrictnessPolicy.ReadString(ref reader, options, "song", "", 256);
+			else if (reader.ValueTextEquals("specialArtistType"u8) && reader.Read())
+				settings.SpecialArtistType = JsonStrictnessPolicy.ReadEnum(ref reader, options, "specialArtistType", settings.SpecialArtistType);
 			else if (reader.ValueTextEquals("artistPermission"u8) && reader.Read())
-				settings.ArtistPermission = reader.GetString() ?? "";
+				settings.ArtistPermission = JsonStrictnessPolicy.ReadString(ref reader, options, "artistPermission", "");
 			else if (reader.ValueTextEquals("artistLinks"u8) && reader.Read())
-				settings.ArtistLinks = reader.GetString() ?? "";
+				settings.ArtistLinks = JsonStrictnessPolicy.ReadString(ref reader, options, "artistLinks", "");
 			else if (reader.ValueTextEquals("author"u8) && reader.Read())
-				settings.Author =(reader.GetString() ?? "");
-			else if (reader.ValueTextEquals("difficulty"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out DifficultyLevel difficulty))
-				settings.Difficulty = difficulty;
+				settings.Author = JsonStrictnessPolicy.ReadString(ref reader, options, "author", "", 256);
+			else if (reader.ValueTextEquals("difficulty"u8) && reader.Read())
+				settings.Difficulty = JsonStrictnessPolicy.ReadEnum(ref reader, options, "difficulty", settings.Difficulty);
 			else if (reader.ValueTextEquals("seizureWarning"u8) && reader.Read())
-				settings.SeizureWarning = reader.GetBoolean();
+				settings.SeizureWarning = JsonStrictnessPolicy.ReadBoolean(ref reader, options, "seizureWarning");
 			else if (reader.ValueTextEquals("previewImage"u8) && reader.Read())
 				settings.PreviewImage = reader.GetString() ?? "";
 			else if (reader.ValueTextEquals("syringeIcon"u8) && reader.Read())
@@ -69,19 +61,19 @@ internal class SettingsConverter : MetadataJsonConverter<Settings>
 			else if (reader.ValueTextEquals("songLabelGrayscale"u8) && reader.Read())
 				settings.SongLabelGrayscale = reader.GetBoolean();
 			else if (reader.ValueTextEquals("description"u8) && reader.Read())
-				settings.Description = (reader.GetString() ?? "");
+				settings.Description = JsonStrictnessPolicy.ReadString(ref reader, options, "description", "", 1000);
 			else if (reader.ValueTextEquals("tags"u8) && reader.Read())
 				settings.Tags = (reader.GetString() ?? "");
 			else if (reader.ValueTextEquals("separate2PLevelFilename"u8) && reader.Read())
 				settings.Separate2PLevelFilename = reader.GetString() ?? "";
-			else if (reader.ValueTextEquals("canBePlayedOn"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out LevelPlayedMode playedMode))
-				settings.CanBePlayedOn = playedMode;
-			else if (reader.ValueTextEquals("firstBeatBehavior"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out FirstBeatBehaviors firstBeatBehavior))
-				settings.FirstBeatBehavior = firstBeatBehavior;
-			else if (reader.ValueTextEquals("multiplayerAppearance"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out MultiplayerAppearances multiplayerAppearance))
-				settings.MultiplayerAppearance = multiplayerAppearance;
+			else if (reader.ValueTextEquals("canBePlayedOn"u8) && reader.Read())
+				settings.CanBePlayedOn = JsonStrictnessPolicy.ReadEnum(ref reader, options, "canBePlayedOn", settings.CanBePlayedOn);
+			else if (reader.ValueTextEquals("firstBeatBehavior"u8) && reader.Read())
+				settings.FirstBeatBehavior = JsonStrictnessPolicy.ReadEnum(ref reader, options, "firstBeatBehavior", settings.FirstBeatBehavior);
+			else if (reader.ValueTextEquals("multiplayerAppearance"u8) && reader.Read())
+				settings.MultiplayerAppearance = JsonStrictnessPolicy.ReadEnum(ref reader, options, "multiplayerAppearance", settings.MultiplayerAppearance);
 			else if (reader.ValueTextEquals("levelVolume"u8) && reader.Read())
-				settings.LevelVolume = reader.GetSingle();
+				settings.LevelVolume = JsonStrictnessPolicy.ReadSingle(ref reader, options, "levelVolume", settings.LevelVolume);
 			else if (reader.ValueTextEquals("rankMaxMistakes"u8))
 			{
 				reader.Read();
@@ -150,9 +142,17 @@ internal class SettingsConverter : MetadataJsonConverter<Settings>
 			{
 				var key = reader.GetString() ?? "";
 				reader.Read();
-				var elem = JsonElement.ParseValue(ref reader);
-				//SettingsTrigger.Trigger($"ExtraData: {settings.Song} {key} = \"{elem}\"");
-				settings._extraData[key] = elem;
+				if (options.Strictness == JsonStrictness.Strict)
+					throw JsonStrictnessPolicy.UnexpectedProperty(key, "Settings object");
+				else if (options.Strictness == JsonStrictness.Corrective)
+				{
+					var elem = JsonElement.ParseValue(ref reader);
+					settings._extraData[key] = elem;
+				}
+				else
+				{
+					reader.Skip();
+				}
 			}
 		}
 		return settings;

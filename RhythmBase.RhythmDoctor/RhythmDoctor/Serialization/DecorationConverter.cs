@@ -17,59 +17,50 @@ internal class DecorationConverter : MetadataJsonConverter<Decoration>
 			JsonException.ThrowIfNotMatch(ref reader, JsonTokenType.PropertyName);
 			var checkpoint = reader;
 			if (reader.ValueTextEquals("id"u8) && reader.Read())
-				value.Id = reader.GetString() ?? "";
+				value.Id = JsonStrictnessPolicy.ReadString(ref reader, options, "id", "");
 			else if (reader.ValueTextEquals("rooms"u8) && reader.Read())
 				value.Room = TypeConverterRegistry.Read<SingleRoom>(ref reader, options);
 			else if (reader.ValueTextEquals("filename"u8) && reader.Read())
-				value.Character = reader.GetString() ?? "";
+				value.Character = JsonStrictnessPolicy.ReadString(ref reader, options, "filename", "");
 			else if (reader.ValueTextEquals("character"u8) && reader.Read())
 			{
-				string character = reader.GetString() ?? "";
+				string character = JsonStrictnessPolicy.ReadString(ref reader, options, "character", "");
 				if (EnumConverter.TryParse(character, out GameCharacter rdc))
 					value.Character = rdc;
 				else
 					value.Character = character;
 			}
 			else if (reader.ValueTextEquals("preview"u8) && reader.Read())
-				value.Preview = reader.GetBoolean();
+				value.Preview = JsonStrictnessPolicy.ReadBoolean(ref reader, options, "preview");
 			else if (reader.ValueTextEquals("depth"u8) && reader.Read())
-				value.Depth = reader.GetInt32();
-			else if (reader.ValueTextEquals("filter"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out Filter result))
+				value.Depth = JsonStrictnessPolicy.ReadInt32(ref reader, options, "depth", value.Depth);
+			else if (reader.ValueTextEquals("filter"u8) && reader.Read())
+			{
 #pragma warning disable CS0612
-				value.Filter = result;
+				value.Filter = JsonStrictnessPolicy.ReadEnum(ref reader, options, "filter", value.Filter);
 #pragma warning restore CS0612
+			}
 			else if (reader.ValueTextEquals("visible"u8) && reader.Read())
-				value.Visible = reader.GetBoolean();
+				value.Visible = JsonStrictnessPolicy.ReadBoolean(ref reader, options, "visible", value.Visible);
 			else if (reader.ValueTextEquals("row"u8) && reader.Read())
 				reader.Skip();
-			else if (reader.ValueTextEquals("type"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out DecorationType type))
-				value.Type = type;
+			else if (reader.ValueTextEquals("type"u8) && reader.Read())
+				value.Type = JsonStrictnessPolicy.ReadEnum(ref reader, options, "type", value.Type);
 			else if (reader.ValueTextEquals("decoName"u8) && reader.Read())
-				value.Name = reader.GetString() ?? "";
+				value.Name = JsonStrictnessPolicy.ReadString(ref reader, options, "decoName", "");
 			else if (reader.ValueTextEquals("font"u8) && reader.Read())
-				value.Font = reader.GetString() ?? "";
-			else if (reader.ValueTextEquals("sortingLayer"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out LayerType layer))
-				value.Layer = layer;
+				value.Font = JsonStrictnessPolicy.ReadString(ref reader, options, "font", "");
+			else if (reader.ValueTextEquals("sortingLayer"u8) && reader.Read())
+				value.Layer = JsonStrictnessPolicy.ReadEnum(ref reader, options, "sortingLayer", value.Layer);
 			else
 			{
-				switch (options.Strictness)
-				{
-					case JsonStrictness.Strict:
-						throw new JsonException($"Unexpected property '{reader.GetString()}' in Decoration object.");
-					case JsonStrictness.Corrective:
-						reader = checkpoint;
-						var fieldName = reader.GetString() ?? "";
-						reader.Read();
-						JsonElement extraData = JsonElement.ParseValue(ref reader);
-						value[fieldName] = extraData;
+				string fieldName = reader.GetString() ?? "";
+				reader.Read();
+				JsonStrictnessPolicy.HandleUnknownProperty(ref reader, options, fieldName, "Decoration object", (key, element) => value[key] = element);
 #if DEBUG
-						Console.WriteLine($"{options.Version}\t| Decoration\t| {fieldName} => ({value[fieldName].ValueKind}){value[fieldName]}");
+				if (options.Strictness == JsonStrictness.Corrective)
+					Console.WriteLine($"{options.Version}\t| Decoration\t| {fieldName} => ({value[fieldName].ValueKind}){value[fieldName]}");
 #endif
-						break;
-					case JsonStrictness.Fallback:
-						reader.Skip();
-						break;
-				}
 			}
 		}
 		return value;

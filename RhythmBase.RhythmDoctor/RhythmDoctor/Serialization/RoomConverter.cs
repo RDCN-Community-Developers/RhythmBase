@@ -43,11 +43,11 @@ internal class SingleRoomConverter : MetadataJsonConverter<SingleRoom>
 		SingleRoom result;
 		if (options.Strictness == JsonStrictness.Strict || reader.TokenType == JsonTokenType.Number)
 		{
-			byte index = reader.GetByte();
+			byte index = (byte)JsonStrictnessPolicy.ReadInt32(ref reader, options, "room", 0, 0, byte.MaxValue);
 			result = new(index);
-			reader.Read();
 		}
 		else result = SingleRoom.Default;
+		reader.Read();
 		return result;
 	}
 

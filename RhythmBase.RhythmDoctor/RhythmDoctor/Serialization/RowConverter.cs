@@ -16,60 +16,49 @@ internal class RowConverter : MetadataJsonConverter<Row>
 			var checkpoint = reader;
 			if (reader.ValueTextEquals("character"u8) && reader.Read())
 			{
-				string character = reader.GetString() ?? "";
+				string character = JsonStrictnessPolicy.ReadString(ref reader, options, "character", "");
 				if (character.StartsWith("custom:"))
 					value.Character = character[7..];
 				else if (EnumConverter.TryParse(character, out GameCharacter rdc))
 					value.Character = rdc;
 			}
-			else if (reader.ValueTextEquals("cpuMarker"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out GameCharacter value0))
-				value.CpuMarker = value0;
-			else if (reader.ValueTextEquals("rowType"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out RowType value1))
-				value.RowType = value1;
+			else if (reader.ValueTextEquals("cpuMarker"u8) && reader.Read())
+				value.CpuMarker = JsonStrictnessPolicy.ReadEnum(ref reader, options, "cpuMarker", value.CpuMarker);
+			else if (reader.ValueTextEquals("rowType"u8) && reader.Read())
+				value.RowType = JsonStrictnessPolicy.ReadEnum(ref reader, options, "rowType", value.RowType);
 			else if (reader.ValueTextEquals("rooms"u8) && reader.Read())
 				value.Room = TypeConverterRegistry.Read<SingleRoom>(ref reader, options);
 			else if (reader.ValueTextEquals("hideAtStart"u8) && reader.Read())
-				value.HideAtStart = reader.GetBoolean();
-			else if (reader.ValueTextEquals("player"u8) && reader.Read() && EnumConverter.TryParse(ref reader, out PlayerType value2))
-				value.Player = value2;
+				value.HideAtStart = JsonStrictnessPolicy.ReadBoolean(ref reader, options, "hideAtStart");
+			else if (reader.ValueTextEquals("player"u8) && reader.Read())
+				value.Player = JsonStrictnessPolicy.ReadEnum(ref reader, options, "player", value.Player);
 			else if (reader.ValueTextEquals("muteBeats"u8) && reader.Read())
-				value.MuteBeats = reader.GetBoolean();
+				value.MuteBeats = JsonStrictnessPolicy.ReadBoolean(ref reader, options, "muteBeats");
 			else if (reader.ValueTextEquals("rowToMimic"u8) && reader.Read())
-				value.RowToMimic = reader.GetSByte();
+				value.RowToMimic = (sbyte)JsonStrictnessPolicy.ReadInt32(ref reader, options, "rowToMimic", value.RowToMimic, sbyte.MinValue, sbyte.MaxValue);
 			else if (reader.ValueTextEquals("pulseSound"u8) && reader.Read())
-				value.Sound.Filename = reader.GetString() ?? "";
+				value.Sound.Filename = JsonStrictnessPolicy.ReadString(ref reader, options, "pulseSound", "");
 			else if (reader.ValueTextEquals("pulseSoundVolume"u8) && reader.Read())
-				value.Sound.Volume = reader.GetInt32();
+				value.Sound.Volume = JsonStrictnessPolicy.ReadInt32(ref reader, options, "pulseSoundVolume", value.Sound.Volume, 0, 300);
 			else if (reader.ValueTextEquals("pulseSoundPitch"u8) && reader.Read())
-				value.Sound.Pitch = reader.GetInt32();
+				value.Sound.Pitch = JsonStrictnessPolicy.ReadInt32(ref reader, options, "pulseSoundPitch", value.Sound.Pitch, 0, 300);
 			else if (reader.ValueTextEquals("pulseSoundPan"u8) && reader.Read())
-				value.Sound.Pan = reader.GetInt32();
+				value.Sound.Pan = JsonStrictnessPolicy.ReadInt32(ref reader, options, "pulseSoundPan", value.Sound.Pan, -100, 100);
 			else if (reader.ValueTextEquals("pulseSoundOffset"u8) && reader.Read())
-				value.Sound.Offset = TimeSpan.FromMilliseconds(reader.GetDouble());
+				value.Sound.Offset = TimeSpan.FromMilliseconds(JsonStrictnessPolicy.ReadDouble(ref reader, options, "pulseSoundOffset", value.Sound.Offset.TotalMilliseconds));
 			else if (reader.ValueTextEquals("length"u8) && reader.Read())
-				value.Length = reader.GetInt32();
+				value.Length = JsonStrictnessPolicy.ReadInt32(ref reader, options, "length", value.Length, 1, 7);
 			else if (reader.ValueTextEquals("row"u8) && reader.Read())
 				reader.Skip();
 			else
 			{
-				switch (options.Strictness)
-				{
-					case JsonStrictness.Strict:
-						throw new JsonException($"Unexpected property '{reader.GetString()}' in Row object.");
-					case JsonStrictness.Corrective:
-						reader = checkpoint;
-						var fieldName = reader.GetString() ?? "";
-						reader.Read();
-						JsonElement extraData = JsonElement.ParseValue(ref reader);
-						value[fieldName] = extraData;
+				string fieldName = reader.GetString() ?? "";
+				reader.Read();
+				JsonStrictnessPolicy.HandleUnknownProperty(ref reader, options, fieldName, "Row object", (key, element) => value[key] = element);
 #if DEBUG
-						Console.WriteLine($"{options.Version}\t| Row\t| {fieldName} => ({value[fieldName].ValueKind}){value[fieldName]}");
+				if (options.Strictness == JsonStrictness.Corrective)
+					Console.WriteLine($"{options.Version}\t| Row\t| {fieldName} => ({value[fieldName].ValueKind}){value[fieldName]}");
 #endif
-						break;
-					case JsonStrictness.Fallback:
-						reader.Skip();
-						break;
-				}
 			}
 		}
 		return value;
