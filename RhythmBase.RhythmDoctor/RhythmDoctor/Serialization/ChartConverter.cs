@@ -227,32 +227,38 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 				while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
 				{
 					IBaseEvent? e = null;
+					Utf8JsonReader checkPoint = reader;
 #if DEBUG
 					try
 					{
 						e = baseEventConverter.Read(ref reader, typeof(IBaseEvent), options);
 						index++;
 					}
-					catch (Exception)
+					catch (Exception ex)
 					{
-						Console.WriteLine($"Current index: {index}");
-						throw;
+						if (options.Strictness == JsonStrictness.Strict)
+						{
+							Console.WriteLine($"Current index: {index}");
+							throw;
+						}
+						reader = checkPoint;
+						JsonElement element = JsonElement.ParseValue(ref reader);
+						ReadSettings.OnUnreadableEventEncountered(level, element, ex.Message);
+						continue;
 					}
 #else
-					Utf8JsonReader checkPoint = reader;
 					try
 					{
-							e = baseEventConverter.Read(ref reader, typeof(IBaseEvent), options);
-					}
-					catch (JsonException)
-					{
-							throw;
+						e = baseEventConverter.Read(ref reader, typeof(IBaseEvent), options);
 					}
 					catch (Exception ex)
 					{
-							JsonElement element = JsonElement.ParseValue(ref checkPoint);
-							ReadSettings.OnUnreadableEventEncountered(level, element, ex.Message);
-							continue;
+						if (options.Strictness == JsonStrictness.Strict)
+							throw;
+						reader = checkPoint;
+						JsonElement element = JsonElement.ParseValue(ref reader);
+						ReadSettings.OnUnreadableEventEncountered(level, element, ex.Message);
+						continue;
 					}
 #endif
 					if (e == null)

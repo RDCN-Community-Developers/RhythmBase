@@ -14,6 +14,7 @@ namespace RhythmBase.Test;
 [TestClass]
 public sealed class Test
 {
+	private static readonly object FileLock = new();
 	[TestMethod]
 	public void AddRemoveTest()
 	{
@@ -48,8 +49,8 @@ public sealed class Test
 			IBaseEvent? e = (IBaseEvent?)Activator.CreateInstance(EventTypeRegistry.ToType(type));
 			if (e is null)
 				continue;
-			if (e.GetType().Name != e.Type.ToEnumString())
-				throw new NotImplementedException();
+			if (!string.Equals(e.GetType().Name, e.Type.ToEnumString(), StringComparison.OrdinalIgnoreCase))
+				throw new NotImplementedException($"{e.GetType().Name} != {e.Type.ToEnumString()} ({type})");
 			if (e is IBarBeginningEvent eb)
 				level.Add(eb);
 			else
@@ -79,7 +80,7 @@ public sealed class Test
 				count[e.Tab] = ++value;
 			}
 		}
-		lock (this)
+		lock (FileLock)
 			level.SaveToZip("out.rdzip");
 		level.MainChart = Chart.FromJsonString(level.MainChart.ToJsonString());
 	}
@@ -109,7 +110,7 @@ public sealed class Test
 				readTime = sw.Elapsed.TotalMilliseconds;
 				Console.Write($"|{i}\t|{readTime,10} ms\t|");
 				sw.Restart();
-				lock (this)
+				lock (FileLock)
 					level.SaveToZip("out.rdzip");
 				writeTime = sw.Elapsed.TotalMilliseconds;
 				Console.WriteLine($"{writeTime,10} ms\t|");

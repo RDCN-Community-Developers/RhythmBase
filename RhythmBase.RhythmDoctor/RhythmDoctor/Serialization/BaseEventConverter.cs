@@ -36,12 +36,33 @@ internal class BaseEventConverter : MetadataJsonConverter<IBaseEvent>
 		}
 		reader = checkpoint; IBaseEvent e;
 		if (string.IsNullOrEmpty(type))
-			throw new JsonException("Event type is missing.");
-		if (!Enum.TryParse(type, true, out EventType typeEnum))
-			e = ReadForwardEvent(ref reader, type!) ?? throw new JsonException("Unknown event type and failed to parse.");
-		else
+		{
+			if (options.Strictness == JsonStrictness.Strict)
+				throw new JsonException("Event type is missing.");
+			if (options.Strictness == JsonStrictness.Fallback)
 			{
-			e = EventConverterMap.GetConverter(typeEnum).ReadProperties(ref reader, options); }
+				reader.Skip();
+				return null;
+			}
+			e = ReadForwardEvent(ref reader, type ?? "") ?? throw new JsonException("Unknown event type and failed to parse.");
+			JsonException.ThrowIfNotMatch(ref reader, JsonTokenType.EndObject);
+			return e;
+		}
+		if (!Enum.TryParse(type, true, out EventType typeEnum))
+		{
+			if (options.Strictness == JsonStrictness.Strict)
+				throw new JsonException($"Unknown event type '{type}'.");
+			if (options.Strictness == JsonStrictness.Fallback)
+			{
+				reader.Skip();
+				return null;
+			}
+			e = ReadForwardEvent(ref reader, type!) ?? throw new JsonException("Unknown event type and failed to parse.");
+		}
+		else
+		{
+			e = EventConverterMap.GetConverter(typeEnum).ReadProperties(ref reader, options);
+		}
 		JsonException.ThrowIfNotMatch(ref reader, JsonTokenType.EndObject);
 		return e;
 	}

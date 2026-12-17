@@ -120,22 +120,23 @@ public record class MetadataJsonSerializerOptions
 public enum JsonStrictness
 {
 	/// <summary>
-	/// Strict mode: data must exactly match the model definition.
-	/// Any type mismatch, value out of range, or missing required field throws an exception.
+	/// Strict mode: model data must match the expected JSON token types, enum values, ranges and
+	/// structural rules. Unknown properties/events and invalid scalar values throw <see cref="JsonException"/>.
 	/// </summary>
 	Strict,
 
 	/// <summary>
-	/// Corrective mode: attempts to coerce out-of-range or mismatched values into the valid range of the model.
-	/// For example, clamping numeric values to valid intervals, trimming strings to max length,
-	/// or mapping invalid enum values to the nearest valid member.
-	/// Falls back to <see cref="Fallback"/> behavior when correction is not possible.
+	/// Corrective mode: attempts safe coercion for mismatched scalars (for example numeric strings,
+	/// enum strings, clamped numbers and truncated strings), preserves unknown properties in extra-data
+	/// storage where the target model supports it, and keeps unknown events as forward events.
+	/// Unrecoverable structural or I/O errors still fail.
 	/// </summary>
 	Corrective,
 
 	/// <summary>
-	/// Fallback mode: ignores mismatched data and uses the type's default value as the parsing result.
-	/// No exceptions are thrown; deserialization always succeeds.
+	/// Fallback mode: ignores unknown properties/events and uses default values for invalid scalar
+	/// values. Structural/IO failures that prevent reading the document still fail. Fallback does not
+	/// guarantee lossless round-trip of unknown data.
 	/// </summary>
 	Fallback,
 }

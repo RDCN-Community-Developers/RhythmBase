@@ -30,21 +30,23 @@ internal class BookmarkConverter() : MetadataJsonConverter<Bookmark>
 				if (reader.ValueTextEquals("bar"u8))
 				{
 					reader.Read();
-					bar = reader.GetInt32();
+					bar = JsonStrictnessPolicy.ReadInt32(ref reader, serializer, "bar", bar);
 				}
 				else if (reader.ValueTextEquals("beat"u8))
 				{
 					reader.Read();
-					beat = reader.GetSingle();
+					beat = JsonStrictnessPolicy.ReadSingle(ref reader, serializer, "beat", beat);
 				}
 				else if (reader.ValueTextEquals("color"u8))
 				{
 					reader.Read();
-					color = (Bookmark.BookmarkColors)reader.GetInt32();
+					color = (Bookmark.BookmarkColors)JsonStrictnessPolicy.ReadInt32(ref reader, serializer, "color", (int)color);
 				}
 				else
 				{
-					reader.Skip();
+					string field = reader.GetString() ?? "";
+					reader.Read();
+					JsonStrictnessPolicy.HandleUnknownProperty(ref reader, serializer, field, "Bookmark object");
 				}
 			}
 		}

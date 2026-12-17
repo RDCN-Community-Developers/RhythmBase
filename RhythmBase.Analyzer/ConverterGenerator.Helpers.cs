@@ -77,6 +77,8 @@ public partial class ConverterGenerator
 					using System;
 					using System.Runtime.CompilerServices;
 					using System.Text.Json;
+
+				// Strictness-aware enum reads are generated as extension members on EnumConverter.
 				
 				namespace RhythmBase.{{registryId}}.Serialization;
 				/// <summary>
@@ -196,6 +198,43 @@ public partial class ConverterGenerator
 								result = default;
 								return false;
 							}
+						}
+
+				""");
+
+				// ReadEnum (strictness-aware)
+				sb1.AppendLine($$"""
+						/// <summary>
+						/// Reads an enum value according to <see cref="global::RhythmBase.Global.Serialization.JsonStrictness"/>.
+						/// </summary>
+						public static {{fullName}} ReadEnum(
+							ref Utf8JsonReader reader,
+							global::RhythmBase.Global.Serialization.MetadataJsonSerializerOptions options,
+							string fieldName,
+							{{fullName}} defaultValue = default)
+						{
+							if (reader.TokenType == JsonTokenType.String)
+							{
+								if (TryParse(ref reader, out {{fullName}} parsed))
+									return parsed;
+								if (options.Strictness == global::RhythmBase.Global.Serialization.JsonStrictness.Strict)
+									throw new JsonException($"Invalid enum value for '{fieldName}' ({typeof({{fullName}}).Name}).");
+								return defaultValue;
+							}
+							if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out long numeric))
+							{
+								if (options.Strictness == global::RhythmBase.Global.Serialization.JsonStrictness.Strict)
+									throw new JsonException($"Expected string enum value for '{fieldName}' ({typeof({{fullName}}).Name}), got Number.");
+								{{fullName}} value = ({{fullName}})Enum.ToObject(typeof({{fullName}}), numeric);
+								bool flags = typeof({{fullName}}).IsDefined(typeof(FlagsAttribute), false);
+								if (flags || Enum.IsDefined(typeof({{fullName}}), value))
+									return value;
+								return defaultValue;
+							}
+							if (options.Strictness == global::RhythmBase.Global.Serialization.JsonStrictness.Strict)
+								throw new JsonException($"Expected string enum value for '{fieldName}' ({typeof({{fullName}}).Name}), got {reader.TokenType}.");
+							global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.SkipValue(ref reader);
+							return defaultValue;
 						}
 
 				""");

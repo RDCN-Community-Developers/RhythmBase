@@ -21,6 +21,7 @@ namespace RhythmBase.Test;
             _rdlevel = Level.Default;
         }
         private static Level _rdlevel;
+        private static readonly object FileLock = new();
         [TestMethod]
         public void CreateAnEmptyLevel()
         {
@@ -36,7 +37,7 @@ namespace RhythmBase.Test;
         [TestMethod]
         public void ReadOrWriteLevel()
         {
-            lock (this)
+            lock (FileLock)
             {
                 // Directly read a level file
                 using Level rdlevel1 = Level.FromFile(@"your\level.rdlevel");
@@ -68,7 +69,7 @@ namespace RhythmBase.Test;
                 // Load asset paths when reading or writing the level
                 LoadAssets = true,
             };
-            lock (this)
+            lock (FileLock)
             { using Level _rdlevel1 = Level.FromFile(@"your\level.rdlevel", settings); }
         }
         [TestMethod]
