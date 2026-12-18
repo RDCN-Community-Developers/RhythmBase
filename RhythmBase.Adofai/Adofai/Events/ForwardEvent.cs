@@ -24,7 +24,16 @@ public class ForwardEvent : BaseEvent, IBaseEvent, IForwardEvent
 	/// <param name="doc">The <see cref="JsonDocument"/> containing event data.</param>
 	public ForwardEvent(JsonDocument doc)
 	{
-
+		JsonElement root = doc.RootElement;
+		Data = root.Clone();
+		if (root.TryGetProperty("eventType", out JsonElement typeElement))
+			ActualType = typeElement.GetString() ?? string.Empty;
+		if (root.TryGetProperty("floor", out JsonElement floorElement) && floorElement.TryGetInt32(out int floor))
+			_floor = floor;
+		if (root.TryGetProperty("angleOffset", out JsonElement angleElement) && angleElement.ValueKind == JsonValueKind.Number)
+			AngleOffset = angleElement.GetSingle();
+		if (root.TryGetProperty("active", out JsonElement activeElement) && activeElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+			Active = activeElement.GetBoolean();
 	}
 	/// <summary>  
 	/// Gets or sets the data associated with the custom event.  

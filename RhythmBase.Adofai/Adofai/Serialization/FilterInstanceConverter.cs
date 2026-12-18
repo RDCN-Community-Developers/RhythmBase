@@ -13,15 +13,18 @@ internal abstract class FilterMemberConverter<TFilter> : FilterMemberConverterBa
 	public sealed override IFilter ReadProperties(ref Utf8JsonReader reader, MetadataJsonSerializerOptions options)
 	{
 		TFilter value = new();
-		while (reader.TokenType is JsonTokenType.PropertyName)
+		while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
 		{
+			if (reader.TokenType != JsonTokenType.PropertyName)
+			{
+				reader.Skip();
+				continue;
+			}
 			string pn = reader.GetString() ?? "";
 			if (!Read(ref reader, ref value, options))
 			{
 #if DEBUG
-				if (!(false
-					))
-					Console.WriteLine($"The key {pn} of {value.GetType().Name} not found.");
+				Console.WriteLine($"The key {pn} of {value.GetType().Name} not found.");
 #endif
 				reader.Read();
 				reader.Skip();
@@ -32,7 +35,9 @@ internal abstract class FilterMemberConverter<TFilter> : FilterMemberConverterBa
 	public sealed override void WriteProperties(Utf8JsonWriter writer, IFilter value, MetadataJsonSerializerOptions options)
 	{
 		TFilter f = (TFilter)value;
+		writer.WriteStartObject();
 		Write(writer, ref f, options);
+		writer.WriteEndObject();
 	}
 	protected virtual bool Read(ref Utf8JsonReader reader, ref TFilter value, MetadataJsonSerializerOptions options) { return false; }
 	protected virtual void Write(Utf8JsonWriter writer, ref TFilter value, MetadataJsonSerializerOptions options) { }

@@ -99,7 +99,7 @@ internal class LevelConverter : MetadataJsonConverter<Level>
 				{
 					if (reader.TokenType == JsonTokenType.EndArray)
 						break;
-					IBaseEvent? e = baseEventConverter.Read(ref reader, typeof(BaseEvent), options) as BaseEvent;
+					IBaseEvent? e = baseEventConverter.Read(ref reader, typeof(IBaseEvent), options);
 					if (e != null)
 					{
 						level.Decorations.Add(e);
