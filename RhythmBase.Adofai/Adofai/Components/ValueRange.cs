@@ -22,6 +22,7 @@ public struct ValueRange
 	/// <param name="max">The maximum value of the range.</param>
 	public ValueRange(float min, float max)
 	{
+		if (min > max) throw new ArgumentException();
 		Min = min;
 		Max = max;
 	}

@@ -65,10 +65,23 @@ internal class MemberConverterSetFilterAdvanced : MemberConverterBaseTaggedTileE
 			value.TargetTag = reader.GetString() ?? "";
 		else if (reader.ValueTextEquals("filterProperties"u8) && reader.Read())
 		{
-			ReadOnlySpan<byte> json = [(byte)'{', .. Encoding.UTF8.GetBytes(reader.GetString() ?? ""), (byte)'}'];
-			Utf8JsonReader subReader = new(json);
 			FilterMemberConverterBase converter = EventConverterMap.GetConverter(filterType);
-			value.FilterProperties = converter.ReadProperties(ref subReader, options);
+			if (reader.TokenType == JsonTokenType.String)
+			{
+				using JsonDocument document = JsonDocument.Parse("{" + (reader.GetString() ?? "") + "}");
+				Utf8JsonReader subReader = new(Encoding.UTF8.GetBytes(document.RootElement.GetRawText()));
+				subReader.Read();
+				value.FilterProperties = converter.ReadProperties(ref subReader, options);
+			}
+			else if (reader.TokenType == JsonTokenType.StartObject)
+			{
+				value.FilterProperties = converter.ReadProperties(ref reader, options);
+			}
+			else
+			{
+				reader.Skip();
+				return false;
+			}
 		}
 		else
 			return false;
@@ -88,15 +101,7 @@ internal class MemberConverterSetFilterAdvanced : MemberConverterBaseTaggedTileE
 		writer.WriteString("plane"u8, value.Plane.ToEnumString());
 		writer.WriteString("targetTag"u8, value.TargetTag);
 		writer.WritePropertyName("filterProperties"u8);
-		{
-			using MemoryStream ms = new();
-			using Utf8JsonWriter tempWriter = new(ms, new() { SkipValidation = true, });
-			FilterMemberConverterBase converter = EventConverterMap.GetConverter(value.FilterProperties.Type);
-			converter.WriteProperties(tempWriter, value.FilterProperties, options);
-			tempWriter.Flush();
-			string jsonString = Encoding.UTF8.GetString(ms.ToArray());
-			writer.WriteStringValue(jsonString);
-		}
-
+		FilterMemberConverterBase converter = EventConverterMap.GetConverter(value.FilterProperties.Type);
+		converter.WriteProperties(writer, value.FilterProperties, options);
 	}
 }
