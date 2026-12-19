@@ -85,6 +85,10 @@ public static partial class Constants
 		/// The preset supports a position parameter.
 		/// </summary>
 		EnablePosition = 0b10000_000_000_0,
+		/// <summary>
+		/// The preset supports an X/Y speed parameter.
+		/// </summary>
+		EnableXYSpeed = 0b100000_000_000_0,
 	}
 	/// <summary>
 	/// The default version number used when creating a new level.
@@ -156,8 +160,8 @@ public static partial class Constants
 		[VfxPreset.Fisheye] = MultiRoomsWithTop | EnableIntensity | EnableEase,
 		[VfxPreset.HallOfMirrors] = MultiRoomsWithTop,
 		[VfxPreset.TileN] = MultiRoomsWithTop | EnableEase | EnableXY | EnablePosition,
-		[VfxPreset.CustomScreenScroll] = MultiRoomsWithTop | EnableEase | EnableAbsoluteXY,
-		[VfxPreset.ScreenWaves] = MultiRooms | EnableIntensity | EnablePosition | EnableEase,
+		[VfxPreset.CustomScreenScroll] = MultiRoomsWithTop | EnableEase | EnableXYSpeed,
+		[VfxPreset.ScreenWaves] = MultiRooms | EnableIntensity | EnableEase,
 		[VfxPreset.HeatDistortion] = MultiRooms | EnableIntensity | EnablePosition | EnableEase,
 		[VfxPreset.Pixelate] = MultiRooms | EnableXY | EnableEase,
 		[VfxPreset.Mosaic] = MultiRooms | EnableIntensity | EnableEase,
@@ -170,14 +174,14 @@ public static partial class Constants
 		[VfxPreset.Saturation] = MultiRoomsWithTop | EnableIntensity | EnableEase,
 		[VfxPreset.BlackAndWhite] = MultiRoomsWithTop,
 		[VfxPreset.Sepia] = MultiRoomsWithTop,
-		[VfxPreset.Bloom] = MultiRooms | EnableAbsoluteIntensity | EnableEase | EnableColor | EnableThreshold,
+		[VfxPreset.Bloom] = MultiRooms | EnableIntensity | EnableEase | EnableColor | EnableThreshold,
 		[VfxPreset.OrangeBloom] = MultiRooms,
 		[VfxPreset.BlueBloom] = MultiRooms,
 		[VfxPreset.Funk] = MultiRooms,
 		[VfxPreset.Drawing] = MultiRooms | EnableIntensity | EnableEase | EnableSpeed | EnableColor,
 		[VfxPreset.Dots] = MultiRooms | EnableIntensity | EnableEase,
-		[VfxPreset.EyesBig] = MultiRooms | EnableIntensity | EnableXY | EnableSpeed | EnableEase | EnableColor | EnablePosition,
-		[VfxPreset.EyesSmall] = MultiRooms | EnableIntensity | EnableXY | EnableSpeed | EnableEase | EnableColor | EnablePosition,
+		[VfxPreset.EyesBig] = MultiRooms | EnableIntensity | EnableXYSpeed | EnableEase | EnableColor | EnablePosition,
+		[VfxPreset.EyesSmall] = MultiRooms | EnableIntensity | EnableXYSpeed | EnableEase | EnableColor | EnablePosition,
 		[VfxPreset.Tutorial] = MultiRooms | EnableIntensity | EnableEase | EnableColor,
 		[VfxPreset.Tile2] = MultiRoomsWithTop | Disabled,
 		[VfxPreset.Tile3] = MultiRoomsWithTop | Disabled,

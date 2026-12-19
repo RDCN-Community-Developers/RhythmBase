@@ -51,10 +51,6 @@ public interface ITextEvent : IBaseEvent
 	/// </summary>
 	Point? Position { get; set; }
 	/// <summary>
-	/// Gets or sets a value indicating whether to show child texts.
-	/// </summary>
-	bool ShowChildren { get; set; }
-	/// <summary>
 	/// Gets or sets the size of the text.
 	/// <remark>
 	/// Must be a non-negative value.

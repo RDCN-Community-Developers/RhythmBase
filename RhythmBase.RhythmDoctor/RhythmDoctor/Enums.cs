@@ -1883,7 +1883,6 @@ public enum Tab
 	/// <summary>  
 	/// Represents the Decorations tab.  
 	/// </summary>  
-	[JsonAlias("Sprites")]
 	Decorations,
 	/// <summary>  
 	/// Represents the Rooms tab.  

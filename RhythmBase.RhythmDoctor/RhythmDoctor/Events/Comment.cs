@@ -26,8 +26,8 @@ public partial record class Comment : BaseDecorationAction, IColorEvent
 	/// <summary>
 	/// Gets or sets the custom tab.
 	/// </summary>
-	[JsonAlias(name: "tab")]
-	public Tab CustomTab { get; set; }
+	[JsonAlias("tab")]
+	public Tab CustomTab { get; set; } = Tab.Actions;
 	/// <summary>
 	/// Gets the custom tab associated with this instance.
 	/// <remark>
