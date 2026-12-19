@@ -378,3 +378,4 @@ MigrationBackup/
 /nuget.config
 /Directory.Build.local.props
 /.kilo
+/.idea

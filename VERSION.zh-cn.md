@@ -1,5 +1,93 @@
 #### \[ [English](./VERSION.md) | 中文 \]
 
+### 20261219 未发布
+- 添加 MSBuild 引用切换开关（`RhythmBaseUseProjectReferences`、`RhythmBaseLocalFeed`、`RhythmBaseConsumer`）及兼容 Unity/Mono 的特性编译分支（`RHYTHMBASE_NO_GENERIC_ATTRIBUTES`）
+- Diff 现在会比较 `ModelPath`，并补充对应测试
+- 将解压文件的生命周期管理从 `Chart` 迁移到 `Level`，移除已废弃的 `Chart.Dispose`
+- 将 `RhythmBase.Generator` 更名为 `RhythmBase.Analyzer`，新增 `LevelDisposeAnalyzer`（`RB1001`/`RB1002`）检测未释放的解压关卡
+- 将 `OfEvent<T>()` 迁移为 `OfType<T>()`，旧方法保留为弃用别名
+- 将 JSON 专用配置从核心关卡配置拆分到 `JsonLevelReadConfig` 和 `JsonLevelWriteConfig`，核心配置不再包含 JSON 类型
+- 在生成的枚举/数组读取器及 Rhythm Doctor 转换器中完善 `JsonStrictness` 三档策略（Strict/Corrective/Fallback），包括未知属性与升级处理
+- 新增 Adofai 的 `ColorGradientConverter` 和 `ValueRangeConverters`，并修复 `ForwardEvent`/`ForwardTileEvent` 的原始数据与头部字段读取
+- 修复 Rhythm Doctor 解析与升级兼容：
+    - 旧版 `Sprites` tab 值和 `ReorderSprite` 事件名升级为 `Decorations`/`ReorderDecoration`，版本 68 严格模式下拒绝旧值
+    - 恢复 `Comment` 的装饰目标绑定解析
+    - 修正 `AddClassicBeat.Swing` 序列化条件及若干事件/属性解析细节
+    - 修正 `SetVfxPreset` 能力标志：`TileN` 输出 `amount`，仅支持该能力的预设输出 `xySpeed`
+- 补充严格模式、配置拆分、源生成管道、Diff、释放分析、`OfType`、tab 升级及 VFX 序列化等回归测试
+
+### 20261106 v1.3.13
+- 添加 Diff 框架（`DiffModel`、`DiffCollector`、`ChartDiffer`、`LevelDiffer`）及源生成的 `[Diffable]` 支持
+- 使用 ANTLR 语法重写表达式求值、条件表达式及 `CallCustomMethod` 的解析与求值
+- 添加 Playhead/Playerhead 模拟运行模块，包括变量、条件求值、事件调度以及房间/行/文本/音频/特效/窗口模块
+- 将语言与 Playhead 实现分离为 `RhythmBase.RhythmDoctor.Lang` 和 `RhythmBase.RhythmDoctor.Playhead` 项目
+- 添加 `JsonUnitAttribute`，在序列化时自动进行原始值与模型值的单位转换，支持复合成员以及自定义正反转换函数
+- 添加 `ValueRangeAttribute` 元数据并标注事件与关卡模型的数值范围
+- 实现 `AdofaiUpgrader`，按版本执行旧格式规范化（包括 `pathData` 转 `angleData`、`enabled` 转 `active` 以及旧版开关），添加 `AdofaiPathData`，并重写 Adofai `TickTime`
+- 将源生成器的读写代码生成逻辑重构为基于 `SyntaxFactory`（`ReadSyntax`、`WriteSyntax`、`SyntaxHelpers`）
+- 添加 `PulseFreeTimeBeat.IsBombBeat`/BombBeat 检测，修复 CustomPulse 阈值、浮动文字行重置与成员打印
+- 解决方案迁移到 `.slnx`，并添加 CI 发布流程
+
+### 20260930 v1.3.12
+- 添加全局 JSON 升级管道（`JsonUpgrading`）及按版本执行的 `RhythmDoctorUpgrader` 和 `BeatBlockUpgrader`
+- 重做 `SetGameSound` 的读写与旧格式迁移：扁平音频字段及 `soundSubtypes` 数组会规范化为 `soundType` 加按位置排列的 `sounds`
+- 添加旧版 `SetGameSound` 修复，包括分组音效别名、版本 <= 42 的 `Stick`/`ClosedHat` 重命名及版本 <= 9 的音量缩放
+- 修复生成的 `Calculator`/`TickTime` 与 `BeatCalculator` 中 BPM/CPB 缓存重算异常
+- 修复房间或窗口数量过大时 `Order` 溢出的异常
+- 重构 `Room`、`RoomHeight` 和 `SingleRoom` 的存储方式，便于未来扩展房间数量
+
+### 20260926 v1.3.11-alpha9
+- 将 Rhythm Doctor 默认关卡版本更新至 v68，添加文本装饰模型（`DecorationType`、`SetText`、`TintText`、`SetFont`、`AdvanceTextDecoration`、`GoToLevel`/`GoToLevelAction`）；将 `ReorderSprite` 重命名为 `ReorderDecoration`
+- 拆分 `Level` 与 `Chart` 职责（`Level` 管理多个 Chart，`Chart` 保存行/事件/装饰/条件），添加 `ChartCollection`/`ChartFileNaming`
+- 将配置结构由 `Settings` 调整为 `Config`，修复启用或禁用 `SetCrotchetsPerBar`/`BaseBeatsPerMinute` 后缓存滞留的问题
+- 添加 `LinkRows` 事件、条件索引校验及关卡版本存在性校验
+- 将大量关卡、TickTime、BeatCalculator 与升级器逻辑迁移到源生成模板
+- 将条件重写为 record 类型，并通过 `ITextEvent` 统一 `FloatingText` 与 `SetText` 的 API
+- 添加 `Hit.IsCompatible` 和 `Hit.Merge`，重写 `AddOneshotBeat.Hits` 求值，将 `Hit.Beat` 重命名为 `Hit.Tick`，并修复自由拍/摇摆拍计算问题
+- 修正 `SetVfxPreset` 属性命名与能力元数据，添加音效组映射，补充 `HideRow.Shake`，并修复 RDPointE 与表达式括号序列化
+- 添加快照发布流程，修复 zip 资源打包与文本精灵轴点问题
+
+### 20260708 v1.3.11-alpha8
+- 添加兼容/修正读取模式（`JsonStrictness`：`Strict`/`Corrective`/`Fallback`），使 Forward 事件携带真实事件类型
+- 添加 `ZipStream` 读写 API 与 JSON 数据源抽象
+- 移除事件中对 Row/Decoration 的直接引用，并修复内部存储与索引
+- 为行与装饰集合添加 `Insert`，并同步 `Remove`/`RemoveAt` 行为
+- `Condition` 索引器现在可直接赋值
+- 添加简化的 `TypeConverterRegistry.Write` 重载，修复严格模式下定长数组元素未被消费的异常，并将 CI/发布流程更新为 Trusted Publishing
+
+### 20260628 v1.3.11-alpha7
+- 重写条件及条件集合（`ConditionalList`），修复早期遗留的条件处理问题
+- 将大部分关卡逻辑生成迁移至源生成器
+- 添加全局升级器基类（`BackwardCompatibleMetadataJsonConverter`）及事件向下兼容钩子
+- 添加 BeatBlock 旧版本迁移及小驼峰枚举变体序列化支持
+- 移除 `PaletteColor.Value` 与到 `Color` 的隐式转换，添加与 `System.Drawing.Color` 的显式转换
+- 将共享的 .NET Standard 兼容源码移至父级目录，并整理命名空间与编译警告
+
+### 20260619 v1.3.11-alpha6
+- 添加未处理字段注册表及旧数据自定义字段处理器（如 `Tint` 透明度、`SetVfxPreset.speed` 转 `amount` 等）
+- 为 `PlaySong` 应用音频属性展开，并添加自定义未知字段读取参数
+- 为 `Row` 与 `Decoration` 添加额外数据索引器及序列化支持
+- 恢复旧版字段与兼容情况，包括 `HeartExplodeIntervalType.Disabled`、`SetGameSound` 的 `soundSubtypes` 别名及缺失的事件/主题/角色项
+- 将 `Bookmark.Beat` 重命名为 `Tick`，并修复书签缩进
+- 将共享常量下放到各附属包的 `Constants` 类，修复 zip 流读取，向量化/优化 `JsonCompactStream` 内存分配，并移除 JSON 选项中的尾随逗号允许配置
+
+### 20260613 v1.3.11-alpha5
+- 完成 Adofai 基础序列化并修复大量 Adofai 转换器与 Forward 事件；将 `Adofal` 项目目录更名为 `Adofai`
+- 实现 Rizline 模型与基础序列化
+- 适配 BeatBlock 序列化，并添加枚举直接转 UTF-8 字符串的方法
+- 扩展 `EnumCollection` 以支持负数枚举值和 `ulong` 存储
+- 添加 `JsonFlatten` 对象展开支持及初版 JSON 严格度配置（当时为 `Strict`/`Relaxed`）
+- 提升旧版关卡兼容性：字符串版本号、`Room = -1`、空 `SingleRoom`、短 `PlayerTypeGroup`、Narration 大小写变体、评级描述匹配、缺失的特效预设属性及房间索引越界
+- 补充缺失属性与 XML 文档，并修复导出时 zip 未能完全覆盖/写入文件的问题
+
+### 20260530 v1.3.11-alpha4
+- 将单体项目拆分为核心 `RhythmBase` 以及独立的 `RhythmBase.RhythmDoctor`、`RhythmBase.Adofai`（最初误拼为 `Adofal`）、`RhythmBase.BeatBlock`、`RhythmBase.Rizline` 项目
+- 基本实现 BeatBlock 关卡写入
+- 添加 JSON 缩进对齐输出（`WriteAligned`/`NoIndentScope`），并修复 BeatBlock 格式化问题
+- 添加 `u8` JSON 字面量优化，并移除关卡设置中的读写事件钩子
+- 移除 BeatBlock 中弃用及高级事件模型
+- 修复 BOM 解码缺失及 Rhythm Doctor 异常 JSON 流的问题
+
 ### 20260420 v1.3.11-alpha3
 - 修复部分配置（如编码器、缩进等）不生效的异常
 - 修复可空类型属性序列化时找不到对应的序列化器而默认写入空值的异常

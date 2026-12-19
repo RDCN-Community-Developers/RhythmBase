@@ -1,5 +1,93 @@
 #### \[ English | [中文](./VERSION.zh-cn.md) \]
 
+### 20261219 Unreleased
+- Added MSBuild reference switches (`RhythmBaseUseProjectReferences`, `RhythmBaseLocalFeed`, `RhythmBaseConsumer`) and a Unity/Mono-compatible attribute branch (`RHYTHMBASE_NO_GENERIC_ATTRIBUTES`)
+- Diffing now compares `ModelPath` in addition to values, with corresponding tests
+- Moved extracted-archive file lifecycle management from `Chart` to `Level` and removed the obsolete `Chart.Dispose`
+- Renamed `RhythmBase.Generator` to `RhythmBase.Analyzer` and added `LevelDisposeAnalyzer` diagnostics (`RB1001`/`RB1002`) for extracted levels that are not disposed
+- Renamed `OfEvent<T>()` to `OfType<T>()` and kept the old method as an obsolete alias
+- Split JSON-specific options from core level configuration into `JsonLevelReadConfig` and `JsonLevelWriteConfig`, removing JSON types from the core configuration
+- Completed the three-mode `JsonStrictness` contract (`Strict`, `Corrective`, `Fallback`) in generated enum/array readers and Rhythm Doctor converters, including unexpected-property and upgrade handling
+- Added Adofai `ColorGradientConverter` and `ValueRangeConverters`, and fixed raw payload/header field reading for `ForwardEvent`/`ForwardTileEvent`
+- Fixed Rhythm Doctor parsing and upgrade compatibility:
+    - Upgraded legacy `Sprites` tab values and `ReorderSprite` event names to `Decorations`/`ReorderDecoration`; strict version 68 input rejects them
+    - Restored decoration-target handling for `Comment` events
+    - Corrected the `AddClassicBeat.Swing` serialization condition and several event/property parsing details
+    - Corrected `SetVfxPreset` capability flags so `TileN` emits `amount`, while `xySpeed` is emitted only for presets that support it
+- Added regression tests for strictness policies, configuration separation, generator pipeline, diffing, dispose analysis, `OfType`, tab upgrades and VFX serialization
+
+### 20261106 v1.3.13
+- Added a diff framework (`DiffModel`, `DiffCollector`, `ChartDiffer`, `LevelDiffer`) with source-generated `[Diffable]` support
+- Redesigned expression and condition evaluation using ANTLR grammars for expressions, conditional expressions and `CallCustomMethod`
+- Added the Playhead/Playerhead simulation runtime, including variables, condition evaluation, event scheduling and room/row/text/audio/VFX/window modules
+- Split language and Playhead implementations into `RhythmBase.RhythmDoctor.Lang` and `RhythmBase.RhythmDoctor.Playhead`
+- Added `JsonUnitAttribute` for automatic raw/model unit conversion, including per-member conversions and custom scale/reverse functions
+- Added `ValueRangeAttribute` metadata and annotated ranges across event and level models
+- Implemented `AdofaiUpgrader` with version-gated legacy normalization (including `pathData` to `angleData`, `enabled` to `active` and legacy toggles), added `AdofaiPathData`, and reworked Adofai `TickTime`
+- Refactored source generator read/write generation to use `SyntaxFactory` (`ReadSyntax`, `WriteSyntax`, `SyntaxHelpers`)
+- Added `PulseFreeTimeBeat.IsBombBeat`/bomb-beat detection and fixed CustomPulse threshold, floating-text row reset and member printing
+- Switched the solution to `.slnx` and added the CI publishing workflow
+
+### 20260930 v1.3.12
+- Added a global JSON upgrade pipeline (`JsonUpgrading`) with version-gated `RhythmDoctorUpgrader` and `BeatBlockUpgrader`
+- Reworked `SetGameSound` read/write handling and legacy migration: flat audio fields and `soundSubtypes` arrays are normalized to `soundType` plus positional `sounds`
+- Added legacy `SetGameSound` fixes, including grouped sound aliases, version <= 42 `Stick`/`ClosedHat` renames and version <= 9 volume scaling
+- Fixed BPM/CPB cache recalculation in generated `Calculator`/`TickTime` and `BeatCalculator`
+- Fixed `Order` overflow for large room/window counts
+- Refactored `Room`, `RoomHeight` and `SingleRoom` storage to support future room expansion
+
+### 20260926 v1.3.11-alpha9
+- Updated the default Rhythm Doctor level version to v68 and added text-decoration models (`DecorationType`, `SetText`, `TintText`, `SetFont`, `AdvanceTextDecoration`, `GoToLevel`/`GoToLevelAction`); renamed `ReorderSprite` to `ReorderDecoration`
+- Split `Level` and `Chart` responsibilities (`Level` owns charts, while `Chart` holds rows/events/decorations/conditionals) and added `ChartCollection`/`ChartFileNaming`
+- Restructured configuration from `Settings` to `Config`, fixing stale caches after enabling or disabling `SetCrotchetsPerBar`/`BaseBeatsPerMinute`
+- Added the `LinkRows` event, condition index validation and level version validation
+- Moved large parts of level, tick-time, beat-calculation and upgrader logic into source generator templates
+- Reworked conditions into records and unified `FloatingText`/`SetText` through `ITextEvent`
+- Added `Hit.IsCompatible` and `Hit.Merge`, rewrote `AddOneshotBeat.Hits`, renamed `Hit.Beat` to `Hit.Tick`, and fixed free/swing beat calculation issues
+- Fixed `SetVfxPreset` property naming/capability metadata, added sound group mappings, added `HideRow.Shake`, and corrected RDPointE/expression serialization
+- Added the snapshot workflow and fixed zip resource packaging and text-sprite anchor handling
+
+### 20260708 v1.3.11-alpha8
+- Added compatibility/corrective read modes (`JsonStrictness`: `Strict`/`Corrective`/`Fallback`) and made Forward events carry their actual event type
+- Added `ZipStream` read/write APIs and JSON data source abstractions
+- Removed direct Row/Decoration references from event data and fixed internal storage/indices
+- Added `Insert` to row and decoration collections and synchronized `Remove`/`RemoveAt` behavior
+- Made `Condition` indexers assignable
+- Added simplified `TypeConverterRegistry.Write` overloads, fixed strict-mode fixed-length array consumption, and updated CI/release workflows to Trusted Publishing
+
+### 20260628 v1.3.11-alpha7
+- Rewrote conditions and conditional collections (`ConditionalList`), fixing legacy conditional bugs
+- Moved most level logic generation into the source generator
+- Added a global upgrader base (`BackwardCompatibleMetadataJsonConverter`) and event backward-compatibility hooks
+- Added BeatBlock legacy-version migration and camel-case enum variant serialization support
+- Removed `PaletteColor.Value` and its implicit `Color` conversion, and added explicit conversion with `System.Drawing.Color`
+- Moved shared .NET Standard compatibility sources to a parent folder and cleaned up namespaces and warnings
+
+### 20260619 v1.3.11-alpha6
+- Added an unhandled-field registry and custom field handlers for legacy data (`Tint` opacity, `SetVfxPreset.speed` to `amount`, and others)
+- Applied flattened audio properties to `PlaySong` and added custom unknown-field read arguments
+- Added extra-data indexers and serialization to `Row` and `Decoration`
+- Restored legacy fields and compatibility cases, including `HeartExplodeIntervalType.Disabled`, `SetGameSound` `soundSubtypes` alias, and missing event/theme/character entries
+- Renamed `Bookmark.Beat` to `Tick` and fixed bookmark indentation
+- Moved shared constants into package-specific `Constants` classes, fixed zip stream reading, vectorized/memory-optimized `JsonCompactStream`, and removed trailing-comma acceptance from JSON options
+
+### 20260613 v1.3.11-alpha5
+- Completed basic Adofai serialization and fixed numerous Adofai converters/forward events; renamed the `Adofal` project directory to `Adofai`
+- Implemented Rizline models and basic serialization
+- Adapted BeatBlock serialization and added direct enum-to-UTF8-string conversion
+- Extended `EnumCollection` to support negative values and `ulong` storage
+- Added `JsonFlatten` object flattening support and the initial JSON strictness option (`Strict`/`Relaxed` at the time)
+- Improved legacy level tolerance: string versions, `Room = -1`, empty `SingleRoom`, short `PlayerTypeGroup`, case variants of Narration values, rating description matching, missing VFX preset fields and room index bounds
+- Added missing properties and XML documentation, and fixed zip overwrite/file writing issues
+
+### 20260530 v1.3.11-alpha4
+- Split the monolithic project into `RhythmBase` and separate `RhythmBase.RhythmDoctor`, `RhythmBase.Adofai` (initially misspelled `Adofal`), `RhythmBase.BeatBlock` and `RhythmBase.Rizline` projects
+- Implemented basic BeatBlock level writing
+- Added JSON indentation/alignment output (`WriteAligned`/`NoIndentScope`) and fixed BeatBlock formatting
+- Added `u8` JSON literal optimizations and removed read/write hook events from level settings
+- Removed deprecated and advanced BeatBlock event models
+- Fixed BOM decoding and malformed Rhythm Doctor JSON stream handling
+
 ### 20260420 v1.3.11-alpha3
 - Fixed an issue where some configurations (such as encoder, indentation, etc.) did not take effect
 - Fixed an issue where nullable type properties could not find the corresponding serializer during serialization and defaulted to writing empty values
