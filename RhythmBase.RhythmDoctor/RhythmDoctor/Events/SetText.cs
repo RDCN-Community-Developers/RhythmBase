@@ -8,16 +8,12 @@ namespace RhythmBase.RhythmDoctor.Events;
 /// Represents a event that displays floating text on the screen, which can be used for various purposes such as showing lyrics, dialogue, or other textual information during gameplay.
 /// </summary>
 [JsonObjectSerializable]
-public record class SetText : BaseDecorationAction, IRoomEvent, IDurationEvent, IColorEvent, ITextEvent
+public record class SetText : BaseDecorationAction, IDurationEvent, IColorEvent, ITextEvent
 {
 	/// <inheritdoc/>
 	public override EventType Type => EventType.SetText;
 	/// <inheritdoc/>
 	public override Tab Tab => Tab.Actions;
-	/// <summary>
-	/// Gets or sets the room associated with the event.
-	/// </summary>
-	public Room Rooms { get; set; } = new Room([0]);
 	/// <inheritdoc/>
 	[JsonAlias("fadeOutRate")]
 	public float Duration { get; set; }
@@ -44,8 +40,6 @@ public record class SetText : BaseDecorationAction, IRoomEvent, IDurationEvent, 
 	public NarrationCategory NarrationCategory { get; set; } = NarrationCategory.Subtitles;
 	/// <inheritdoc/>
 	public FloatingTextFadeOutMode Mode { get; set; } = FloatingTextFadeOutMode.FadeOut;
-	/// <inheritdoc/>
-	public bool ShowChildren { get; set; } = true;
 	/// <inheritdoc/>
 	public string Text { get; set; } = "等/呀/等/得/好/心/慌……";
 	/// <summary>

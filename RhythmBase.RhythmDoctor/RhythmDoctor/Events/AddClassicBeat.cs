@@ -23,8 +23,7 @@ public record class AddClassicBeat : BaseBeat
 	/// Must be value between 0 and 2, inclusive. 0 and 1 are considered as no swing.   
 	/// </remark>
 	/// </summary>
-	[JsonCondition($"$&.{nameof(Swing)} is not 1f and not 0f")]
-	[ValueRange<float>(0f, 2f)]
+	[JsonCondition($"$&.{nameof(Swing)} != $&.{nameof(Tick)} && $&.{nameof(Swing)} != 0f")]
 	public float Swing { get; set; }
 	/// <summary>
 	/// Gets or sets the hold value.

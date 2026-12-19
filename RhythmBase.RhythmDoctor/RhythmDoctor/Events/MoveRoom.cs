@@ -57,6 +57,7 @@ public record class MoveRoom : BaseEvent, IEaseEvent, ISingleRoomEvent
 	///<inheritdoc/>
 	public override Tab Tab => Tab.Rooms;
 	///<inheritdoc/>
+	[JsonIgnore]
 	public SingleRoom Room
 	{
 		get => new SingleRoom(checked((byte)Y)); set => Y = value.Value;

@@ -160,13 +160,13 @@ internal partial class RDMemberConverter
 			writer.WriteString("preset"u8, value.Preset.ToEnumString());
 			if (value.Preset is not VfxPreset.DisableAll)
 				writer.WriteBoolean("enable"u8, value.Enable);
-			if (value.Enable && value.Preset is VfxPreset.Bloom && value.Threshold is float valueNotNull0)
+			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnableThreshold) && value.Threshold is float valueNotNull0)
 				writer.WriteNumber("threshold"u8, valueNotNull0);
 			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnableIntensity) && value.Intensity is float valueNotNull1)
 				writer.WriteNumber("intensity"u8, valueNotNull1);
 			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnableColor) && value.Color is PaletteColor valueNotNull2)
 			{ writer.WriteString("color"u8, valueNotNull2.Serialize()); }
-			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnableAbsoluteXY) && value.Amount is Point valueNotNull3)
+			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnableXY) && value.Amount is Point valueNotNull3)
 			{ TypeConverterRegistry.Write(writer, "amount"u8, valueNotNull3, options); }
 			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnableSpeed) && value.SpeedPercentage is float valueNotNull4)
 				writer.WriteNumber("speedPerc"u8, valueNotNull4);
@@ -176,7 +176,7 @@ internal partial class RDMemberConverter
 				writer.WriteNumber("duration"u8, value.Duration);
 			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnablePosition) && value.Position is Point valueNotNull5)
 				TypeConverterRegistry.Write(writer, "position"u8, valueNotNull5, options);
-			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnableXY) && value.Amount is Point valueNotNull6)
+			if (value.Enable && VfxAttributes[value.Preset].HasFlag(VfxAttribute.EnableXYSpeed) && value.XYSpeed is Point valueNotNull6)
 				TypeConverterRegistry.Write(writer, "xySpeed"u8, valueNotNull6, options);
 		}
 	}

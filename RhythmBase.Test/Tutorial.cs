@@ -14,6 +14,7 @@ using RhythmBase.Global.Components.Vector;
 namespace RhythmBase.Test;
 
     [TestClass]
+    [DoNotParallelize]
     public sealed class Tutorial
     {
         static Tutorial()

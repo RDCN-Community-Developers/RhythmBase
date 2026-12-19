@@ -73,6 +73,12 @@ internal sealed class RhythmDoctorUpgrader : RhythmDoctorUpgraderBase
 		{
 			["Kaleidoscope"] = "HallOfMirrors",
 		}));
+		Dictionary<string, string> legacyTabMap = new(StringComparer.Ordinal)
+		{
+			["Sprites"] = nameof(RhythmBase.RhythmDoctor.Tab.Decorations),
+		};
+		AddField(pipeline, null, 67, EventsPath, "tab", value: StringMap(legacyTabMap));
+		AddField(pipeline, null, 67, "$.decorations[*]", "tab", value: StringMap(legacyTabMap));
 	}
 
 	private static void AddField(

@@ -93,15 +93,16 @@ public partial class ConverterGenerator
 		if (type.TypeKind == TypeKind.Enum)
 		{
 			string fieldLabel = valueAccess.Replace("\"", "\\\"");
+			string enumDefault = isNullable ? $"default({type.ToDisplayString()})" : valueAccess;
 			if (
 				!attrs.Any(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, dftCvtrAttrSmp)) &&
 				type.GetAttributes().Any(i => SymbolEqualityComparer.Default.Equals(i.AttributeClass, jsonEnumAttrSmp)))
 			{
 				return ReadAssign(valueAccess,
-					$"global::RhythmBase.Global.Serialization.EnumConverter.ReadEnum(ref reader, options, \"{fieldLabel}\", default({type.ToDisplayString()}))");
+					$"global::RhythmBase.Global.Serialization.EnumConverter.ReadEnum(ref reader, options, \"{fieldLabel}\", {enumDefault})");
 			}
 			return ReadAssign(valueAccess,
-				$"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadNumericEnum<{type.ToDisplayString()}>(ref reader, options, \"{fieldLabel}\", default)");
+				$"global::RhythmBase.Global.Serialization.JsonStrictnessPolicy.ReadNumericEnum<{type.ToDisplayString()}>(ref reader, options, \"{fieldLabel}\", {enumDefault})");
 		}
 
 		// 默认类型
