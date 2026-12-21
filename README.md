@@ -8,7 +8,7 @@
 
 # RhythmBase
 
-#### \[ English | [中文](./README.zh-cn.v2.md) \]
+#### \[ English | [中文](./README.zh-cn.md) \]
 
 > A cross-format, strongly typed, engine-independent level editing proxy library for rhythm game level developers.
 
