@@ -37,7 +37,7 @@ partial class Level
 		}
 		Level level = new(main, extras)
 		{
-			Filepath = main.Filepath,
+			Filepath = main.ResolvedPath,
 			ResolvedPath = main.ResolvedPath,
 		};
 		if (settings.LoadReferencedCharts)
@@ -75,7 +75,7 @@ partial class Level
 		Chart chart = await Chart.FromFileAsync(path, settings, cancellationToken);
 		return new Level(chart)
 		{
-			Filepath = chart.Filepath,
+			Filepath = chart.ResolvedPath,
 			ResolvedPath = chart.ResolvedPath,
 		};
 	}
@@ -109,7 +109,8 @@ partial class Level
 		string extension = Path.GetExtension(filepath);
 		Chart main;
 		Dictionary<string, Chart> extras = [];
-		bool extracted = false;
+		string? extractedDirectory = null;
+		string? levelFilepath = null;
 		if (extension is not ".rdzip" and not ".zip")
 		{
 			if (extension is ".rdlevel" or ".json")
@@ -136,8 +137,8 @@ partial class Level
 						throw new FileNotFoundException("No RDLevel file has been found.");
 					main = await Chart.FromFileAsync(rdlevelPath, settings, cancellationToken);
 					main.ResolvedPath = Path.GetFullPath(rdlevelPath);
-					main.Filepath = Path.GetFullPath(filepath);
-					extracted = true;
+					levelFilepath = Path.GetFullPath(filepath);
+					extractedDirectory = tempDirectory.FullName;
 					foreach (FileInfo file in tempDirectory.GetFiles("*.rdlevel", SearchOption.AllDirectories))
 					{
 						if (file.Name == ChartNaming.Instance.GetFileName(DefaultChartName))
@@ -162,17 +163,17 @@ partial class Level
 					using Stream entryStream = entry.Open();
 					main = await Chart.FromStreamAsync(entryStream, settings, cancellationToken);
 				}
-				main.Filepath = Path.GetFullPath(filepath);
+				levelFilepath = Path.GetFullPath(filepath);
 				break;
 			default:
 				throw new NotSupportedException(extension + " is not supported.");
 		}
 		Level level = new(main, extras)
 		{
-			Filepath = main.Filepath,
+			Filepath = levelFilepath,
 			ResolvedPath = main.ResolvedPath,
 		};
-		level.isExtracted = extracted;
+		level.extractedDirectory = extractedDirectory;
 		if (settings.LoadReferencedCharts)
 		{
 			try
@@ -244,7 +245,7 @@ partial class Level
 			string name = ChartNaming.Instance.GetFileName(pair.Value.Name);
 			Chart chart = pair.Value;
 			bool packAssets = chart == MainChart || settings.PackReferencedCharts;
-			string directory = ResolveChartDirectory(chart, settings);
+			string? directory = ResolveChartDirectory(chart, settings);
 			HashSet<FileReference> fileReferences = [];
 			void referenceDelegate(object? sender, FileReferenceArgs args) => fileReferences.Add(args.Reference);
 			bool loadAssets = settings.LoadAssets;
@@ -279,12 +280,12 @@ partial class Level
 	#endregion
 	/// <summary>
 	/// Resolves the directory used to locate a chart's referenced assets, giving precedence to
-	/// <paramref name="settings"/>.<see cref="LevelWriteConfig.ResolvedDirectory"/> over the chart's
-	/// own <see cref="Chart.ResolvedDirectory"/>.
+	/// <paramref name="settings"/>.<see cref="LevelWriteConfig.ResolvedDirectory"/> over the directory
+	/// derived from <see cref="Chart.ResolvedPath"/>.
 	/// </summary>
-	private static string ResolveChartDirectory(Chart chart, LevelWriteConfig settings) =>
+	private static string? ResolveChartDirectory(Chart chart, LevelWriteConfig settings) =>
 		string.IsNullOrWhiteSpace(settings.ResolvedDirectory)
-		? chart.ResolvedDirectory
+		? (!string.IsNullOrEmpty(chart.ResolvedPath) ? Path.GetDirectoryName(chart.ResolvedPath) : null)
 		: settings.ResolvedDirectory;
 	/// <summary>
 	/// Recursively resolves charts referenced by <see cref="GoToLevel"/> events into the level's chart
@@ -311,7 +312,8 @@ partial class Level
 					goTo.ResolvedLevel = existing;
 					continue;
 				}
-				string baseDir = string.IsNullOrEmpty(chart.ResolvedDirectory) ? Directory.GetCurrentDirectory() : chart.ResolvedDirectory;
+				string? chartDirectory = string.IsNullOrEmpty(chart.ResolvedPath) ? null : Path.GetDirectoryName(chart.ResolvedPath);
+				string baseDir = string.IsNullOrEmpty(chartDirectory) ? Directory.GetCurrentDirectory() : chartDirectory!;
 				string fullPath = Path.GetFullPath(goTo.Chart.Path, baseDir);
 				if (!File.Exists(fullPath))
 					continue;

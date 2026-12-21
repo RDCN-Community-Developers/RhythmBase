@@ -15,6 +15,11 @@ public interface IChart
 	/// Gets or sets the name of the chart (e.g. <c>easy</c> from <c>chart-easy.json</c>).
 	/// </summary>
 	public string Name { get; set; }
+	/// <summary>
+	/// Gets the resolved path to this chart's own file, or <see langword="null"/> when the chart
+	/// was loaded from a stream/JSON or has not been associated with a file.
+	/// </summary>
+	public string? ResolvedPath { get; }
 }
 /// <summary>
 /// Represents a chart (format-agnostic). A chart is one playable beatmap; how it is stored
@@ -206,7 +211,7 @@ where TChart : IChart
 	/// The directory containing the resolved file. Points to the temporary extraction directory if the source is an archive; otherwise the directory of <c>Filepath</c>.
 	/// Null if the level was not loaded from a file or archive.
 	/// </summary>
-	string? ResolvedDirectory { get; }
+	string?  ResolvedDirectory { get; }
 #if NET8_0_OR_GREATER
 	/// <summary>
 	/// Creates a new instance of the type from the contents of the specified zip file.

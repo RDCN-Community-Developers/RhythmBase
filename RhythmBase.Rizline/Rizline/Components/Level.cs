@@ -75,6 +75,8 @@ public partial class Chart : IChart<Chart, TickTime>
 	/// Gets or sets the name of the chart (e.g. the file name within a level).
 	/// </summary>
 	public string Name { get; set; } = string.Empty;
+	/// <inheritdoc/>
+	public string? ResolvedPath { get; internal set; }
 	/// <summary>
 	/// Level file version identifier.
 	/// </summary>
@@ -204,22 +206,16 @@ public partial class Level :
 	/// List of charts (difficulties) contained in this level.
 	/// </summary>
 	public List<Chart> Charts { get; } = [];
-	internal bool isZip;
-	internal bool isExtracted;
-	/// <summary>
-	/// Original file path of the level, if any. 
-	/// </summary>
+	private string? extractedDirectory;
+	/// <inheritdoc/>
 	public string? Filepath { get; internal set; }
 
-	/// <summary>
-	/// Resolved absolute path to the level file. 
-	/// </summary>
-	public string ResolvedPath { get; internal set; } = string.Empty;
+	/// <inheritdoc/>
+	public string? ResolvedPath { get; internal set; }
 
-	/// <summary>
-	/// Resolved directory containing the level file, if available. 
-	/// </summary>
-	public string? ResolvedDirectory { get; internal set; }
+	/// <inheritdoc/>
+	public string? ResolvedDirectory =>
+		!string.IsNullOrEmpty(ResolvedPath) ? Path.GetDirectoryName(ResolvedPath) : null;
 
 	/// <summary>
 	/// Default instance used as a fallback. 
@@ -231,15 +227,24 @@ public partial class Level :
 	/// </summary>
 	public void Dispose()
 	{
-		if (isZip && isExtracted)
+		string? directory = extractedDirectory;
+		if (directory is not null)
 		{
-			string? directory = ResolvedDirectory;
-			if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory))
+			try
 			{
-				Directory.Delete(directory, true);
+				if (Directory.Exists(directory))
+					Directory.Delete(directory, true);
+			}
+			catch (IOException)
+			{
+				// Cleanup is best-effort; do not throw from Dispose.
+			}
+			catch (UnauthorizedAccessException)
+			{
+				// Cleanup is best-effort; do not throw from Dispose.
 			}
 			RhythmBase.Global.Config.ReleaseTempDirectory(directory);
-			isExtracted = false;
+			extractedDirectory = null;
 		}
 		GC.SuppressFinalize(this);
 	}

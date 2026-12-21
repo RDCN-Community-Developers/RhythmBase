@@ -19,7 +19,7 @@ public partial class Level :
 {
 	private readonly ChartDictionary<Chart> _charts;
 	private readonly HashSet<Chart> _owned = [];
-	private bool isExtracted;
+	private string? extractedDirectory;
 	/// <summary>
 	/// Message used for transitional wrapper members that forward to <see cref="MainChart"/>.
 	/// These members exist for backward compatibility and will be removed or changed in a future
@@ -68,16 +68,16 @@ public partial class Level :
 	public ChartDictionary<Chart> Charts => _charts;
 
 	/// <inheritdoc/>
-	public string Filepath { get; internal set; } = string.Empty;
+	public string? Filepath { get; internal set; }
 
 	/// <inheritdoc/>
-	public string ResolvedPath { get; internal set; } = string.Empty;
+	public string? ResolvedPath { get; internal set; }
 
 	/// <summary>
-	/// Gets the directory containing the resolved file.
+	/// Gets the directory containing the resolved file, or <see langword="null"/> when no resolved path is available.
 	/// </summary>
-	public string ResolvedDirectory =>
-		!string.IsNullOrEmpty(ResolvedPath) ? Path.GetDirectoryName(ResolvedPath) ?? "" : "";
+	public string? ResolvedDirectory =>
+		!string.IsNullOrEmpty(ResolvedPath) ? Path.GetDirectoryName(ResolvedPath) : null;
 
 	/// <summary>
 	/// Gets the default level.
@@ -208,26 +208,24 @@ public partial class Level :
 	/// </summary>
 	public void Dispose()
 	{
-		if (isExtracted)
+		string? directory = extractedDirectory;
+		if (directory is not null)
 		{
-			string directory = ResolvedDirectory;
-			if (Directory.Exists(directory))
+			try
 			{
-				try
-				{
+				if (Directory.Exists(directory))
 					Directory.Delete(directory, recursive: true);
-				}
-				catch (IOException)
-				{
-					// 目录不存在或者被锁
-				}
-				catch (UnauthorizedAccessException)
-				{
-					// 目录无权限
-				}
+			}
+			catch (IOException)
+			{
+				// Cleanup is best-effort; do not throw from Dispose.
+			}
+			catch (UnauthorizedAccessException)
+			{
+				// Cleanup is best-effort; do not throw from Dispose.
 			}
 			RhythmBase.Global.Config.ReleaseTempDirectory(directory);
-			isExtracted = false;
+			extractedDirectory = null;
 		}
 		GC.SuppressFinalize(this);
 	}

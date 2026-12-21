@@ -30,7 +30,7 @@ partial class Chart
 		MetadataJsonSerializerOptions options = JsonSerializerOptionsUtils.GetJsonSerializerOptionsForRead(settings);
 		options.DirectoryName = new FileInfo(filepath).Directory?.FullName;
 		Chart chart = await FileMainEntryConverter.DeserializeMainEntryAsync<Chart>(RhythmDoctorUpgrader.Wrap(new StreamDataSource(stream), options), options, cancellationToken);
-		chart.Filepath = chart.ResolvedPath = Path.GetFullPath(filepath);
+		chart.ResolvedPath = Path.GetFullPath(filepath);
 		if (ChartNaming.Instance.TryGetChartName(Path.GetFileName(filepath), out string name))
 			chart.Name = name;
 		return chart;

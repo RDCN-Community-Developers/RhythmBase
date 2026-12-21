@@ -80,21 +80,8 @@ public partial class Chart :
 		internal set => colorPalette = value.Length == PaletteColorCount ? value : throw new InvalidOperationException();
 	}
 
-	/// <summary>
-	/// Gets or sets the resolved file path of this chart.
-	/// </summary>
-	public string ResolvedPath { get; internal set; } = string.Empty;
-
-	/// <summary>
-	/// Gets or sets the original file path of this chart.
-	/// </summary>
-	public string Filepath { get; internal set; } = string.Empty;
-
-	/// <summary>
-	/// Gets the directory containing the resolved chart file.
-	/// </summary>
-	public string ResolvedDirectory =>
-		!string.IsNullOrEmpty(ResolvedPath) ? Path.GetDirectoryName(ResolvedPath) ?? "" : "";
+	/// <inheritdoc/>
+	public string? ResolvedPath { get; internal set; }
 
 	/// <summary>
 	/// Default beats with levels.

@@ -238,7 +238,6 @@ partial class Level
 			throw new NotSupportedException($"File type '{extension}' is not supported.");
 		using FileStream stream = File.OpenRead(filepath);
 		Level level = await FromZipAsync(stream, settings, cancellationToken);
-		level.ResolvedPath = Path.GetFullPath(filepath);
 		level.Filepath = Path.GetFullPath(filepath);
 		return level;
 	}
@@ -269,9 +268,8 @@ partial class Level
 			}
 #endif
 			Level level = await FromDirectoryAsync(tempDirectory.FullName, settings, cancellationToken);
-			level.ResolvedDirectory = tempDirectory.FullName;
-			level.isZip = true;
-			level.isExtracted = true;
+			level.Filepath = null;
+			level.extractedDirectory = tempDirectory.FullName;
 			return level;
 		}
 		catch (Exception ex)
@@ -346,8 +344,10 @@ partial class Level
 			{
 				level.Charts[^1].Name = chartName;
 				level.Charts[^1]._parentLevel = level;
+				level.Charts[^1].ResolvedPath = Path.GetFullPath(jsonFile);
 			}
 		}
+		level.Filepath = level.ResolvedPath = Path.GetFullPath(Path.Combine(directoryPath, "metadata.json"));
 		return level;
 	}
 	/// <inheritdoc/>

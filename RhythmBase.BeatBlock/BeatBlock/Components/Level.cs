@@ -11,8 +11,7 @@ public partial class Level :
 		IArchiveLevel<Level, Chart>,
 		IDisposable
 {
-	internal bool isZip;
-	internal bool isExtracted;
+	private string? extractedDirectory;
 	///<inheritdoc/>
 	public static Level Default => new();
 	/// <summary>
@@ -48,18 +47,13 @@ public partial class Level :
 			return dictionary;
 		}
 	}
-	/// <summary>
-	/// Gets the resolved path of the level file.
-	/// </summary>
-	public string ResolvedPath { get; internal set; } = string.Empty;
-	/// <summary>
-	/// Gets the file path of the level.
-	/// </summary>
+	/// <inheritdoc/>
+	public string? ResolvedPath { get; internal set; }
+	/// <inheritdoc/>
 	public string? Filepath { get; internal set; }
-	/// <summary>
-	/// Gets the resolved directory of the level file.
-	/// </summary>
-	public string? ResolvedDirectory { get; internal set; }
+	/// <inheritdoc/>
+	public string? ResolvedDirectory =>
+		!string.IsNullOrEmpty(ResolvedPath) ? Path.GetDirectoryName(ResolvedPath) : null;
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Level"/> class.
 	/// </summary>
@@ -75,15 +69,24 @@ public partial class Level :
 	{
 		if (disposing)
 		{
-			if (isZip && isExtracted && ResolvedDirectory is not null)
+			string? directory = extractedDirectory;
+			if (directory is not null)
 			{
-				string directory = ResolvedDirectory;
-				if (Directory.Exists(directory))
+				try
 				{
-					Directory.Delete(directory, true);
+					if (Directory.Exists(directory))
+						Directory.Delete(directory, true);
+				}
+				catch (IOException)
+				{
+					// Cleanup is best-effort; do not throw from Dispose.
+				}
+				catch (UnauthorizedAccessException)
+				{
+					// Cleanup is best-effort; do not throw from Dispose.
 				}
 				RhythmBase.Global.Config.ReleaseTempDirectory(directory);
-				isExtracted = false;
+				extractedDirectory = null;
 			}
 		}
 	}

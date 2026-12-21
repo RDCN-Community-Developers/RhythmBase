@@ -64,9 +64,15 @@ public partial class Chart :
 	/// </summary>
 	public int FormatVersion => DefaultVersion;
 	/// <summary>
-	/// Gets or sets the level file path for this chart variant.
+	/// Gets or sets the relative level file alias for this chart variant.
 	/// </summary>
 	public string? LevelFile { get; set; }
+	/// <inheritdoc/>
+	public string? ResolvedPath { get; internal set; }
+	/// <summary>
+	/// Gets the resolved path to the level document used by this chart, if loaded from files.
+	/// </summary>
+	public string? ResolvedLevelPath { get; internal set; }
 	internal Chart() { }
 	/// <summary>
 	/// Initializes a new instance of the <see cref="Chart"/> class with the specified name.
@@ -94,6 +100,7 @@ public partial class Chart :
 		}
 		IsUsingDefaultLevel = false;
 		LevelFile = $"level-{Name}.json";
+		ResolvedLevelPath = null;
 	}
 	/// <inheritdoc/>
 	public override bool Add(IBaseEvent item)

@@ -95,11 +95,12 @@ public partial class Level :
         }
     }
     /// <inheritdoc/>
-    public string ResolvedPath { get; internal set; } = string.Empty;
+    public string? ResolvedPath { get; internal set; }
     /// <inheritdoc/>
-    public string Filepath { get; internal set; } = string.Empty;
+    public string? Filepath { get; internal set; }
     /// <inheritdoc/>
-    public string? ResolvedDirectory => Path.GetDirectoryName(ResolvedPath);
+    public string? ResolvedDirectory =>
+        !string.IsNullOrEmpty(ResolvedPath) ? Path.GetDirectoryName(ResolvedPath) : null;
     /// <summary>
     /// Gets or sets the name of the chart (e.g. the file name within a level).
     /// </summary>
@@ -203,15 +204,24 @@ public partial class Level :
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (isZip && isExtracted)
+        string? directory = extractedDirectory;
+        if (directory is not null)
         {
-            string directory = ResolvedDirectory;
-            if (Directory.Exists(directory))
+            try
             {
-                Directory.Delete(directory, true);
+                if (Directory.Exists(directory))
+                    Directory.Delete(directory, true);
+            }
+            catch (IOException)
+            {
+                // Cleanup is best-effort; do not throw from Dispose.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // Cleanup is best-effort; do not throw from Dispose.
             }
             RhythmBase.Global.Config.ReleaseTempDirectory(directory);
-            isExtracted = false;
+            extractedDirectory = null;
         }
         GC.SuppressFinalize(this);
     }
@@ -219,6 +229,5 @@ public partial class Level :
     /// <inheritdoc/>
     public override string ToString() => $"\"{Settings.Song}\" Count = {Count}";
 
-    private bool isZip = false;
-    private bool isExtracted = false;
+    private string? extractedDirectory;
 }

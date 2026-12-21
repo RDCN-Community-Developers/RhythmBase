@@ -23,7 +23,10 @@ partial class Chart
 	{
 		settings ??= new LevelReadConfig();
 		using FileStream stream = File.Open(filepath, FileMode.Open, FileAccess.Read);
-		return await Task.Run(() => FromStream(stream, settings), cancellationToken);
+		Chart chart = await Task.Run(() => FromStream(stream, settings), cancellationToken);
+		chart.ResolvedPath = Path.GetFullPath(filepath);
+		chart.ResolvedLevelPath = null;
+		return chart;
 	}
 	/// <summary>
 	/// Loads a chart from both documents: the <c>chart</c> file (an array of chart events) and the
@@ -42,7 +45,10 @@ partial class Chart
 		settings ??= new LevelReadConfig();
 		using FileStream chartFs = File.Open(chartFile, FileMode.Open, FileAccess.Read);
 		using FileStream levelFs = File.Open(levelFile, FileMode.Open, FileAccess.Read);
-		return await Task.Run(() => FromStream(chartFs, levelFs, settings), cancellationToken);
+		Chart chart = await Task.Run(() => FromStream(chartFs, levelFs, settings), cancellationToken);
+		chart.ResolvedPath = Path.GetFullPath(chartFile);
+		chart.ResolvedLevelPath = Path.GetFullPath(levelFile);
+		return chart;
 	}
 	/// <summary>
 	/// Saves only the <c>chart</c> part of this chart (an array of chart events) to a single file.

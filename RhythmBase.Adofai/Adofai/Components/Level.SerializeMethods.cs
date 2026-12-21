@@ -36,10 +36,7 @@ partial class Level
 		if (entry is null)
 			throw new FileNotFoundException("No Adofai file has been found.");
 		using Stream stream = entry.Open();
-		Level level = await FromStreamAsync(stream, settings, cancellationToken);
-		level.isZip = true;
-		level.isExtracted = false;
-		return level;
+		return await FromStreamAsync(stream, settings, cancellationToken);
 	}
 	/// <inheritdoc/>
 	public void SaveToZip(string filepath, LevelWriteConfig? settings = null)
@@ -63,7 +60,7 @@ partial class Level
 		settings ??= new LevelWriteConfig();
 		string directoryPath = !string.IsNullOrWhiteSpace(settings.ResolvedDirectory)
 			? settings.ResolvedDirectory
-			: !string.IsNullOrWhiteSpace(ResolvedDirectory) ? ResolvedDirectory : "";
+			: !string.IsNullOrWhiteSpace(ResolvedDirectory) ? ResolvedDirectory! : "";
 		if (string.IsNullOrWhiteSpace(directoryPath))
 			throw new InvalidOperationException($"Cannot save to zip because the level has no resolved directory and no directory is specified in the {nameof(settings)}.{nameof(LevelWriteConfig.ResolvedDirectory)}.");
 		DirectoryInfo directory = new(directoryPath);
@@ -150,8 +147,7 @@ partial class Level
 					level = FromFile(adlevelPath, settings);
 					level.ResolvedPath = Path.GetFullPath(adlevelPath);
 					level.Filepath = Path.GetFullPath(filepath);
-					level.isZip = true;
-					level.isExtracted = true;
+					level.extractedDirectory = tempDirectory.FullName;
 				}
 				catch (Exception ex2)
 				{
@@ -169,8 +165,6 @@ partial class Level
 					using Stream stream = entry.Open();
 					level = await FromStreamAsync(stream, settings, cancellationToken);
 					level.Filepath = Path.GetFullPath(filepath);
-					level.isZip = true;
-					level.isExtracted = false;
 				}
 				catch (Exception ex2)
 				{

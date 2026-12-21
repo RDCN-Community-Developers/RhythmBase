@@ -164,13 +164,17 @@ partial class Level
 		level = await FileMainEntryConverter.DeserializeMainEntryAsync<Level>(new StreamDataSource(manifestFs), options, cancellationToken);
 		options.Version = level.Properties.FormatVersion;
 		string defaultLevelFile = Path.Combine(directoryPath, "level.json");
+		string? defaultLevelPath = null;
 		if (File.Exists(defaultLevelFile))
 		{
 			using FileStream levelFs = File.Open(defaultLevelFile, FileMode.Open, FileAccess.Read);
 			FileConverter.DeserializeLevel(BeatBlockUpgrader.Wrap(new StreamDataSource(levelFs), options), options, level.Variants.Default, settings);
+			defaultLevelPath = Path.GetFullPath(defaultLevelFile);
+			level.Variants.Default.ResolvedLevelPath = defaultLevelPath;
 		}
 		foreach (Chart variant in level.Variants)
 		{
+			variant.ResolvedLevelPath = string.IsNullOrEmpty(variant.LevelFile) ? defaultLevelPath : null;
 			if (!string.IsNullOrEmpty(variant.LevelFile))
 			{
 				string levelFile = Path.Combine(directoryPath, variant.LevelFile);
@@ -178,6 +182,7 @@ partial class Level
 				{
 					using FileStream levelFsVariant = File.Open(levelFile, FileMode.Open, FileAccess.Read);
 					FileConverter.DeserializeLevel(BeatBlockUpgrader.Wrap(new StreamDataSource(levelFsVariant), options), options, variant, settings);
+					variant.ResolvedLevelPath = Path.GetFullPath(levelFile);
 				}
 			}
 			string chartFile = Path.Combine(directoryPath, ChartNaming.Instance.GetFileName(variant.Name));
@@ -185,6 +190,7 @@ partial class Level
 			{
 				using FileStream chartFs = File.Open(chartFile, FileMode.Open, FileAccess.Read);
 				FileConverter.DeserializeChart(BeatBlockUpgrader.Wrap(new StreamDataSource(chartFs), options), options, variant, settings);
+				variant.ResolvedPath = Path.GetFullPath(chartFile);
 			}
 		}
 		if (Directory.Exists(Path.Combine(directoryPath, "tags")))
@@ -199,6 +205,7 @@ partial class Level
 				level.TagEvents[tagName] = collection;
 			}
 		}
+		level.Filepath = level.ResolvedPath = Path.GetFullPath(manifestFilePath);
 		return level;
 	}
 	/// <inheritdoc/>
@@ -256,7 +263,6 @@ partial class Level
 			throw new NotSupportedException($"File type '{extension}' is not supported.");
 		using FileStream stream = File.OpenRead(filepath);
 		Level level = await FromZipAsync(stream, settings, cancellationToken);
-		level.ResolvedPath = Path.GetFullPath(filepath);
 		level.Filepath = Path.GetFullPath(filepath);
 		return level;
 	}
@@ -287,9 +293,8 @@ partial class Level
 			}
 #endif
 			Level level = await FromDirectoryAsync(tempDirectory.FullName, settings, cancellationToken);
-			level.ResolvedDirectory = tempDirectory.FullName;
-			level.isZip = true;
-			level.isExtracted = true;
+			level.Filepath = null;
+			level.extractedDirectory = tempDirectory.FullName;
 			return level;
 		}
 		catch
