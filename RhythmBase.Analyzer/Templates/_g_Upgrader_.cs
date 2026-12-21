@@ -15,6 +15,7 @@ internal abstract class _g_mtpName__g_registryId_UpgraderBase
 		pipeline.AddDiscriminator("$.events[*]", "type", ResolveEventType);
 		pipeline.AddDiscriminator("$[*]", "type", ResolveEventType);
 		AddUpgraders(pipeline);
+		pipeline.Freeze();
 		_pipeline = pipeline;
 	}
 

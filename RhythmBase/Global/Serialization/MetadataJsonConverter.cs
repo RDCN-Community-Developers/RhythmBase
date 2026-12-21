@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Threading;
 
 namespace RhythmBase.Global.Serialization;
 
@@ -9,10 +10,15 @@ namespace RhythmBase.Global.Serialization;
 /// <typeparam name="T">The type being converted.</typeparam>
 public abstract class MetadataJsonConverter<T> : JsonConverter<T>
 {
+	private readonly AsyncLocal<MetadataJsonSerializerOptions?> _options = new();
 	/// <summary>
-	/// Gets or sets the metadata-aware serializer options associated with this converter.
+	/// Gets or sets the metadata-aware serializer options associated with this converter for the current execution context.
 	/// </summary>
-	public MetadataJsonSerializerOptions? JsonSerializerOptions { get; internal set; }
+	public MetadataJsonSerializerOptions? JsonSerializerOptions
+	{
+		get => _options.Value;
+		internal set => _options.Value = value;
+	}
 	/// <summary>
 	/// Associates the specified <see cref="JsonSerializerOptions"/> with this converter, creating a default
 	/// <see cref="MetadataJsonSerializerOptions"/> wrapper if none exists.
@@ -21,7 +27,8 @@ public abstract class MetadataJsonConverter<T> : JsonConverter<T>
 	/// <returns>This converter instance for fluent chaining.</returns>
 	public MetadataJsonConverter<T> WithOptions(JsonSerializerOptions options)
 	{
-		JsonSerializerOptions ??= new MetadataJsonSerializerOptions { JsonSerializerOptions = options };
+		if (JsonSerializerOptions is null)
+			JsonSerializerOptions = new MetadataJsonSerializerOptions { JsonSerializerOptions = options };
 		return this;
 	}
 	/// <summary>

@@ -231,9 +231,15 @@ public partial class Level :
 	/// </summary>
 	public void Dispose()
 	{
-		if (isZip && isExtracted && Directory.Exists(ResolvedDirectory))
+		if (isZip && isExtracted)
 		{
-			Directory.Delete(ResolvedDirectory, true);
+			string? directory = ResolvedDirectory;
+			if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory))
+			{
+				Directory.Delete(directory, true);
+			}
+			RhythmBase.Global.Config.ReleaseTempDirectory(directory);
+			isExtracted = false;
 		}
 		GC.SuppressFinalize(this);
 	}

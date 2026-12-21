@@ -99,7 +99,7 @@ public partial class Level :
     /// <inheritdoc/>
     public string Filepath { get; internal set; } = string.Empty;
     /// <inheritdoc/>
-    public string ResolvedDirectory => Path.GetDirectoryName(ResolvedPath) ?? "";
+    public string? ResolvedDirectory => Path.GetDirectoryName(ResolvedPath);
     /// <summary>
     /// Gets or sets the name of the chart (e.g. the file name within a level).
     /// </summary>
@@ -203,9 +203,15 @@ public partial class Level :
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (isZip && isExtracted && Directory.Exists(ResolvedDirectory))
+        if (isZip && isExtracted)
         {
-            Directory.Delete(ResolvedDirectory, true);
+            string directory = ResolvedDirectory;
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, true);
+            }
+            RhythmBase.Global.Config.ReleaseTempDirectory(directory);
+            isExtracted = false;
         }
         GC.SuppressFinalize(this);
     }

@@ -208,20 +208,25 @@ public partial class Level :
 	/// </summary>
 	public void Dispose()
 	{
-		if (isExtracted && Directory.Exists(ResolvedDirectory))
+		if (isExtracted)
 		{
-			try
+			string directory = ResolvedDirectory;
+			if (Directory.Exists(directory))
 			{
-				Directory.Delete(ResolvedDirectory, recursive: true);
+				try
+				{
+					Directory.Delete(directory, recursive: true);
+				}
+				catch (IOException)
+				{
+					// 目录不存在或者被锁
+				}
+				catch (UnauthorizedAccessException)
+				{
+					// 目录无权限
+				}
 			}
-			catch (IOException)
-			{
-				// The directory is already gone or is temporarily locked; cleanup is best-effort.
-			}
-			catch (UnauthorizedAccessException)
-			{
-				// Cleanup is best-effort; do not mask the original operation with a disposal failure.
-			}
+			RhythmBase.Global.Config.ReleaseTempDirectory(directory);
 			isExtracted = false;
 		}
 		GC.SuppressFinalize(this);

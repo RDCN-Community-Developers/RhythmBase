@@ -19,14 +19,15 @@ public delegate bool UnhandledPropertyHandler<TTarget>(ref TTarget target, JsonE
 /// </summary>
 public static class UnhandledFieldRegistry
 {
-	private static readonly List<(Type matchType, string field, Delegate handler)> _handlers = [];
+	private static readonly object SyncRoot = new();
+	private static volatile (Type matchType, string field, Delegate handler)[] _handlers = [];
 	private static Func<Type, Func<int, bool>>? _predicateFactory;
 
 	/// <summary>
 	/// Gets the configured predicate factory, if any.
 	/// Used by <see cref="JsonLevelReadConfig"/> to compute matching predicates for user-level handlers.
 	/// </summary>
-	internal static Func<Type, Func<int, bool>>? PredicateFactory => _predicateFactory;
+	internal static Func<Type, Func<int, bool>>? PredicateFactory => Volatile.Read(ref _predicateFactory);
 
 	/// <summary>
 	/// Configures the predicate factory used to compute enum-based matching predicates.
@@ -39,7 +40,7 @@ public static class UnhandledFieldRegistry
 	/// whether an event's enum value belongs to the set of types matching the given type.
 	/// </param>
 	public static void Configure(Func<Type, Func<int, bool>> predicateFactory)
-		=> _predicateFactory = predicateFactory;
+		=> Volatile.Write(ref _predicateFactory, predicateFactory);
 
 	/// <summary>
 	/// Registers a handler for a specific field on a specific type.
@@ -55,7 +56,13 @@ public static class UnhandledFieldRegistry
 	/// </param>
 	public static void Register<T>(string fieldName, UnhandledPropertyHandler<T> handler, Type? predicateType = null)
 	{
-		_handlers.Add((predicateType ?? typeof(T), fieldName, handler));
+		lock (SyncRoot)
+		{
+			var next = new (Type, string, Delegate)[_handlers.Length + 1];
+			Array.Copy(_handlers, next, _handlers.Length);
+			next[^1] = (predicateType ?? typeof(T), fieldName, handler);
+			_handlers = next;
+		}
 	}
 
 	/// <summary>
@@ -77,7 +84,8 @@ public static class UnhandledFieldRegistry
 	/// <returns><c>true</c> if a handler was found and returned <c>true</c>; otherwise <c>false</c>.</returns>
 	public static bool TryHandle<T>(ref T target, string fieldName, JsonElement value, int enumValue)
 	{
-		foreach (var (matchType, field, handler) in _handlers)
+		var handlers = _handlers;
+		foreach (var (matchType, field, handler) in handlers)
 		{
 			if (field == fieldName && Matches(matchType, enumValue))
 			{
@@ -89,6 +97,6 @@ public static class UnhandledFieldRegistry
 
 	private static bool Matches(Type matchType, int enumValue)
 	{
-		return _predicateFactory?.Invoke(matchType)?.Invoke(enumValue) == true;
+		return PredicateFactory?.Invoke(matchType)?.Invoke(enumValue) == true;
 	}
 }

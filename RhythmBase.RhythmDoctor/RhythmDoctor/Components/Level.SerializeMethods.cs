@@ -119,8 +119,7 @@ partial class Level
 		switch (settings.ZipProcessingMode)
 		{
 			case ZipProcessingMode.AllEntries:
-				DirectoryInfo tempDirectory = new(Path.Combine(Global.Config.CachePath, "RhythmBaseTemp_Zip_" + Path.GetRandomFileName()));
-				tempDirectory.Create();
+				DirectoryInfo tempDirectory = Global.Config.CreateTempDirectory();
 				try
 				{
 #if NET8_0_OR_GREATER
@@ -151,6 +150,7 @@ partial class Level
 				catch (Exception)
 				{
 					tempDirectory.Delete(true);
+					Global.Config.ReleaseTempDirectory(tempDirectory.FullName);
 					throw;
 				}
 				break;

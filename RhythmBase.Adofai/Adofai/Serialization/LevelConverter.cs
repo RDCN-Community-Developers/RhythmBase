@@ -9,15 +9,14 @@ internal class LevelConverter : MetadataJsonConverter<Level>
 {
 	private static readonly BaseEventConverter baseEventConverter = new();
 	private static readonly SettingsConverter settingsConverter = new();
-	internal string? Filepath { get; set; }
-	internal string? DirectoryName { get; set; }
-	internal LevelReadConfig ReadSettings { get; set; } = new LevelReadConfig();
-	internal LevelWriteConfig WriteSettings { get; set; } = new LevelWriteConfig();
 
 	public override Level? Read(ref Utf8JsonReader reader, Type typeToConvert, MetadataJsonSerializerOptions options)
 	{
-		ReadSettings = options.ReadSettings ?? ReadSettings;
-		DirectoryName = options.DirectoryName ?? DirectoryName;
+		LevelReadContext readContext = new(
+			options.ReadSettings ?? new LevelReadConfig(),
+			options.DirectoryName);
+		LevelReadConfig readSettings = readContext.Settings;
+		string? directoryName = readContext.DirectoryName;
 		Level level = [];
 		bool isTileLoad = false;
 		List<IBaseEvent> tileEventsNotLoad = [];
@@ -72,10 +71,10 @@ internal class LevelConverter : MetadataJsonConverter<Level>
 					IBaseEvent? e = baseEventConverter.Read(ref reader, typeof(IBaseEvent), options);
 					if (e == null)
 						continue;
-					if (ReadSettings.LoadAssets && !string.IsNullOrEmpty(DirectoryName) && e is IFileEvent fileEvent)
+					if (readSettings.LoadAssets && !string.IsNullOrEmpty(directoryName) && e is IFileEvent fileEvent)
 						foreach (FileReference file in fileEvent.Files)
-							if (!file.IsEmpty && file.IsExist(DirectoryName!))
-								ReadSettings.OnFileReferenceEncountered(level, file);
+							if (!file.IsEmpty && file.IsExist(directoryName!))
+								readSettings.OnFileReferenceEncountered(level, file);
 					if (e is BaseTileEvent)
 					{
 						if (isTileLoad)
@@ -103,10 +102,10 @@ internal class LevelConverter : MetadataJsonConverter<Level>
 					if (e != null)
 					{
 						level.Decorations.Add(e);
-						if (ReadSettings.LoadAssets && !string.IsNullOrEmpty(DirectoryName) && e is IFileEvent decoFileEvent)
+						if (readSettings.LoadAssets && !string.IsNullOrEmpty(directoryName) && e is IFileEvent decoFileEvent)
 							foreach (FileReference file in decoFileEvent.Files)
-								if (!file.IsEmpty && file.IsExist(DirectoryName!))
-									ReadSettings.OnFileReferenceEncountered(level, file);
+								if (!file.IsEmpty && file.IsExist(directoryName!))
+									readSettings.OnFileReferenceEncountered(level, file);
 					}
 				}
 				reader.Read();
@@ -140,8 +139,11 @@ internal class LevelConverter : MetadataJsonConverter<Level>
 
 	public override void Write(Utf8JsonWriter writer, Level value, MetadataJsonSerializerOptions options)
 	{
-		WriteSettings = options.WriteSettings ?? WriteSettings;
-		DirectoryName = options.DirectoryName ?? DirectoryName;
+		LevelWriteContext writeContext = new(
+			options.WriteSettings ?? new LevelWriteConfig(),
+			options.DirectoryName);
+		LevelWriteConfig writeSettings = writeContext.Settings;
+		string? directoryName = writeContext.DirectoryName;
 		using NoIndentScope noIndentScope = new(options.JsonSerializerOptions.Encoder, options);
 		writer.WriteStartObject();
 		writer.WritePropertyName("angleData");
@@ -176,20 +178,20 @@ internal class LevelConverter : MetadataJsonConverter<Level>
 		noIndentScope.WriteNoIndentArrayTo(options.WriteIndented, false, writer, actions, (writer, e, options) =>
 		{
 			baseEventConverter.Write(writer, e, options);
-			if (WriteSettings.LoadAssets && !string.IsNullOrEmpty(DirectoryName) && e is IFileEvent fileEvent)
+			if (writeSettings.LoadAssets && !string.IsNullOrEmpty(directoryName) && e is IFileEvent fileEvent)
 				foreach (FileReference file in fileEvent.Files)
-					if (!file.IsEmpty && file.IsExist(DirectoryName!))
-						WriteSettings.OnFileReferenceEncountered(value, file);
+					if (!file.IsEmpty && file.IsExist(directoryName!))
+						writeSettings.OnFileReferenceEncountered(value, file);
 		});
 		writer.WriteEndArray();
 		writer.WriteStartArray("decorations");
 		foreach (var deco in value.Decorations)
 		{
 			baseEventConverter.Write(writer, deco, options);
-			if (WriteSettings.LoadAssets && !string.IsNullOrEmpty(DirectoryName) && deco is IFileEvent decoFileEvent)
+			if (writeSettings.LoadAssets && !string.IsNullOrEmpty(directoryName) && deco is IFileEvent decoFileEvent)
 				foreach (FileReference file in decoFileEvent.Files)
-					if (!file.IsEmpty && file.IsExist(DirectoryName!))
-						WriteSettings.OnFileReferenceEncountered(value, file);
+					if (!file.IsEmpty && file.IsExist(directoryName!))
+						writeSettings.OnFileReferenceEncountered(value, file);
 		}
 		writer.WriteEndArray();
 		writer.WriteEndObject();

@@ -157,14 +157,13 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 #endif
 	}
 
-	internal LevelReadConfig ReadSettings { get; set; } = new LevelReadConfig();
-	internal LevelWriteConfig WriteSettings { get; set; } = new LevelWriteConfig();
-	internal string? DirectoryName { get; set; }
-
 	public override Chart? Read(ref Utf8JsonReader reader, Type typeToConvert, MetadataJsonSerializerOptions options)
 	{
-		ReadSettings = options.ReadSettings ?? ReadSettings;
-		DirectoryName = options.DirectoryName ?? DirectoryName;
+		LevelReadContext readContext = new(
+			options.ReadSettings ?? new LevelReadConfig(),
+			options.DirectoryName);
+		LevelReadConfig readSettings = readContext.Settings;
+		string? directoryName = readContext.DirectoryName;
 		reader.Read();
 		Chart level = [];
 		JsonException.ThrowIfNotMatch(ref reader, JsonTokenType.StartObject);
@@ -175,10 +174,10 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 			{
 				JsonException.ThrowIfNotMatch(ref reader, JsonTokenType.StartObject);
 				level.Settings = settingsConverter.Read(ref reader, typeof(Settings), options) ?? new();
-				if (!ReadSettings.LoadAssets || string.IsNullOrEmpty(DirectoryName)) continue;
+				if (!readSettings.LoadAssets || string.IsNullOrEmpty(directoryName)) continue;
 				foreach (FileReference file in level.Settings.GetAllFileReferences())
-					if (!file.IsEmpty && file.IsExist(DirectoryName!))
-						ReadSettings.OnFileReferenceEncountered(level, file);
+					if (!file.IsEmpty && file.IsExist(directoryName!))
+						readSettings.OnFileReferenceEncountered(level, file);
 			}
 			else if (reader.ValueTextEquals("rows"u8) && reader.Read())
 			{
@@ -188,13 +187,13 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 					Row? e = rowConverter.Read(ref reader, typeof(Row), options);
 					if (e == null) continue;
 					level.Rows.Add(e);
-					string assPath = DirectoryName + e.Character.StringName;
-					if (!ReadSettings.LoadAssets || string.IsNullOrEmpty(DirectoryName)) continue;
+					string assPath = directoryName + e.Character.StringName;
+					if (!readSettings.LoadAssets || string.IsNullOrEmpty(directoryName)) continue;
 					foreach (FileReference file in e.Character.GetAllPossibleFileReferences())
-						if (!file.IsEmpty && file.IsExist(DirectoryName!))
-							ReadSettings.OnFileReferenceEncountered(level, file);
+						if (!file.IsEmpty && file.IsExist(directoryName!))
+							readSettings.OnFileReferenceEncountered(level, file);
 						else if (file.IsExist(assPath))
-							ReadSettings.OnFileReferenceEncountered(level, DirectoryName + Path.DirectorySeparatorChar + file);
+							readSettings.OnFileReferenceEncountered(level, directoryName + Path.DirectorySeparatorChar + file);
 				}
 			}
 			else if (reader.ValueTextEquals("decorations"u8) && reader.Read())
@@ -205,13 +204,13 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 					Decoration? e = decorationConverter.Read(ref reader, typeof(Decoration), options);
 					if (e == null) continue;
 					level.Decorations.Add(e);
-					string assPath = DirectoryName + e.Character.StringName;
-					if (!ReadSettings.LoadAssets || string.IsNullOrEmpty(DirectoryName)) continue;
+					string assPath = directoryName + e.Character.StringName;
+					if (!readSettings.LoadAssets || string.IsNullOrEmpty(directoryName)) continue;
 					foreach (FileReference file in e.Character.GetAllPossibleFileReferences())
-						if (!file.IsEmpty && file.IsExist(DirectoryName!))
-							ReadSettings.OnFileReferenceEncountered(level, file);
+						if (!file.IsEmpty && file.IsExist(directoryName!))
+							readSettings.OnFileReferenceEncountered(level, file);
 						else if (file.IsExist(assPath))
-							ReadSettings.OnFileReferenceEncountered(level, DirectoryName + Path.DirectorySeparatorChar + file);
+							readSettings.OnFileReferenceEncountered(level, directoryName + Path.DirectorySeparatorChar + file);
 				}
 			}
 			else if (reader.ValueTextEquals("events"u8) && reader.Read())
@@ -243,7 +242,7 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 						}
 						reader = checkPoint;
 						JsonElement element = JsonElement.ParseValue(ref reader);
-						ReadSettings.OnUnreadableEventEncountered(level, element, ex.Message);
+						readSettings.OnUnreadableEventEncountered(level, element, ex.Message);
 						continue;
 					}
 #else
@@ -257,7 +256,7 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 							throw;
 						reader = checkPoint;
 						JsonElement element = JsonElement.ParseValue(ref reader);
-						ReadSettings.OnUnreadableEventEncountered(level, element, ex.Message);
+						readSettings.OnUnreadableEventEncountered(level, element, ex.Message);
 						continue;
 					}
 #endif
@@ -275,10 +274,10 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 
 					if (e is IFileEvent fe)
 					{
-						if (ReadSettings.LoadAssets && !string.IsNullOrEmpty(DirectoryName))
+						if (readSettings.LoadAssets && !string.IsNullOrEmpty(directoryName))
 							foreach (FileReference file in fe.Files)
-								if (!file.IsEmpty && file.IsExist(DirectoryName!))
-									ReadSettings.OnFileReferenceEncountered(level, file);
+								if (!file.IsEmpty && file.IsExist(directoryName!))
+									readSettings.OnFileReferenceEncountered(level, file);
 					}
 				}
 
@@ -296,10 +295,10 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 					{
 						if (at._extraData.TryGetValue("id", out je) &&
 								je.TryGetInt32(out targetId))
-							ReadSettings.OnUnreadableEventEncountered(level, JsonElement.Parse(at.ToJsonString()),
+							readSettings.OnUnreadableEventEncountered(level, JsonElement.Parse(at.ToJsonString()),
 								$"AdvanceText references non-existent FloatingText id {targetId}.");
 						else
-							ReadSettings.OnUnreadableEventEncountered(level, JsonElement.Parse(at.ToJsonString()),
+							readSettings.OnUnreadableEventEncountered(level, JsonElement.Parse(at.ToJsonString()),
 								$"AdvanceText don't has field id.");
 					}
 				}
@@ -346,8 +345,11 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 
 	public override void Write(Utf8JsonWriter writer, Chart value, MetadataJsonSerializerOptions options)
 	{
-		WriteSettings = options.WriteSettings ?? WriteSettings;
-		DirectoryName = options.DirectoryName ?? DirectoryName;
+		LevelWriteContext writeContext = new(
+			options.WriteSettings ?? new LevelWriteConfig(),
+			options.DirectoryName);
+		LevelWriteConfig writeSettings = writeContext.Settings;
+		string? directoryName = writeContext.DirectoryName;
 		using MemoryStream stream = new();
 		MetadataJsonSerializerOptions localOptions = new()
 		{
@@ -357,61 +359,62 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 		byte[] bytes = GetIndentByte(writer, options.JsonSerializerOptions.IndentCharacter, 2);
 		// Canonicalize the written condition base to 1 (the game convention); a 0-based source shifts by one.
 		int minConditionId = value.Conditionals.MinPhysicalIndex();
-		options.ConditionIdOffset = minConditionId <= 0 ? 1 - minConditionId : 0;
-		localOptions.ConditionIdOffset = options.ConditionIdOffset;
+		int conditionIdOffset = minConditionId <= 0 ? 1 - minConditionId : 0;
+		localOptions.ConditionIdOffset = conditionIdOffset;
+		MetadataJsonSerializerOptions writeOptions = options with { ConditionIdOffset = conditionIdOffset };
 		writer.WriteStartObject();
 		writer.WritePropertyName("settings");
-		settingsConverter.Write(writer, value.Settings, options);
-		if (WriteSettings.LoadAssets && !string.IsNullOrEmpty(DirectoryName))
+		settingsConverter.Write(writer, value.Settings, writeOptions);
+		if (writeSettings.LoadAssets && !string.IsNullOrEmpty(directoryName))
 			foreach (FileReference fr in value.Settings.GetAllFileReferences())
-				if (!fr.IsEmpty && fr.IsExist(DirectoryName!))
-					WriteSettings.OnFileReferenceEncountered(value, fr);
+				if (!fr.IsEmpty && fr.IsExist(directoryName!))
+					writeSettings.OnFileReferenceEncountered(value, fr);
 
 		writer.WritePropertyName("rows");
 		writer.WriteStartArray();
 		using Utf8JsonWriter noIndentWriter = new(stream,
 			new JsonWriterOptions { Indented = false, Encoder = options.JsonSerializerOptions.Encoder });
 		using NoIndentScope noIndentScope = new(options.JsonSerializerOptions.Encoder, localOptions);
-		noIndentScope.WriteNoIndentArrayTo(options, writer, value.Rows, (writer, row, options) =>
+		noIndentScope.WriteNoIndentArrayTo(writeOptions, writer, value.Rows, (writer, row, options) =>
 		{
 			rowConverter.Write(writer, row, options);
-			string assPath = Path.Combine(DirectoryName ?? "", row.Character.StringName ?? "");
-			if (WriteSettings.LoadAssets && !string.IsNullOrEmpty(DirectoryName))
+			string assPath = Path.Combine(directoryName ?? "", row.Character.StringName ?? "");
+			if (writeSettings.LoadAssets && !string.IsNullOrEmpty(directoryName))
 				foreach (FileReference file in row.Character.GetAllPossibleFileReferences())
-					if (!file.IsEmpty && file.IsExist(DirectoryName!))
-						WriteSettings.OnFileReferenceEncountered(value, file);
+					if (!file.IsEmpty && file.IsExist(directoryName!))
+						writeSettings.OnFileReferenceEncountered(value, file);
 					else if (file.IsExist(assPath))
-						WriteSettings.OnFileReferenceEncountered(value, DirectoryName + Path.DirectorySeparatorChar + file);
+						writeSettings.OnFileReferenceEncountered(value, directoryName + Path.DirectorySeparatorChar + file);
 		});
 		writer.WriteEndArray();
 		writer.WritePropertyName("decorations");
 		writer.WriteStartArray();
-		noIndentScope.WriteNoIndentArrayTo(options, writer, value.Decorations, (writer, decoration, options) =>
+		noIndentScope.WriteNoIndentArrayTo(writeOptions, writer, value.Decorations, (writer, decoration, options) =>
 		{
 			decorationConverter.Write(writer, decoration, options);
-			string assPath = Path.Combine(DirectoryName ?? "", decoration.Character.StringName ?? "");
-			if (WriteSettings.LoadAssets && !string.IsNullOrEmpty(DirectoryName))
+			string assPath = Path.Combine(directoryName ?? "", decoration.Character.StringName ?? "");
+			if (writeSettings.LoadAssets && !string.IsNullOrEmpty(directoryName))
 				foreach (FileReference file in decoration.Character.GetAllPossibleFileReferences())
-					if (!file.IsEmpty && file.IsExist(DirectoryName!))
-						WriteSettings.OnFileReferenceEncountered(value, file);
+					if (!file.IsEmpty && file.IsExist(directoryName!))
+						writeSettings.OnFileReferenceEncountered(value, file);
 					else if (file.IsExist(assPath))
-						WriteSettings.OnFileReferenceEncountered(value, Path.Combine(DirectoryName, file));
+						writeSettings.OnFileReferenceEncountered(value, Path.Combine(directoryName, file));
 		});
 		writer.WriteEndArray();
 		writer.WritePropertyName("events");
 		writer.WriteStartArray();
-		noIndentScope.WriteNoIndentArrayTo(options.WriteIndented, false, writer, value, (writer, e, options) =>
+		noIndentScope.WriteNoIndentArrayTo(writeOptions.WriteIndented, false, writer, value, (writer, e, options) =>
 		{
 			baseEventConverter.Write(writer, e, options);
-			if (WriteSettings.LoadAssets && e is IFileEvent fe && e is not GoToLevel && !string.IsNullOrEmpty(DirectoryName))
+			if (writeSettings.LoadAssets && e is IFileEvent fe && e is not GoToLevel && !string.IsNullOrEmpty(directoryName))
 				foreach (FileReference file in fe.Files)
-					if (!file.IsEmpty && file.IsExist(DirectoryName!))
-						WriteSettings.OnFileReferenceEncountered(value, file);
+					if (!file.IsEmpty && file.IsExist(directoryName!))
+						writeSettings.OnFileReferenceEncountered(value, file);
 		});
 		writer.WriteEndArray();
 		writer.WritePropertyName("bookmarks");
 		writer.WriteStartArray();
-		noIndentScope.WriteNoIndentArrayTo(options, writer, value.Bookmarks, bookmarkConverter.Write);
+		noIndentScope.WriteNoIndentArrayTo(writeOptions, writer, value.Bookmarks, bookmarkConverter.Write);
 		writer.WriteEndArray();
 		writer.WritePropertyName("colorPalette");
 		writer.WriteStartArray();
@@ -420,7 +423,7 @@ internal sealed class ChartConverter : MetadataJsonConverter<Chart>
 		writer.WriteEndArray();
 		writer.WritePropertyName("conditionals");
 		writer.WriteStartArray();
-		noIndentScope.WriteNoIndentArrayTo(options, writer, value.Conditionals, conditionalConverter.Write);
+		noIndentScope.WriteNoIndentArrayTo(writeOptions, writer, value.Conditionals, conditionalConverter.Write);
 		writer.WriteEndArray();
 		writer.WriteEndObject();
 	}

@@ -522,7 +522,8 @@ public sealed class JsonUpgradePipeline
 	private readonly List<JsonArrayUpgrader> _arrayUpgraders = [];
 	private readonly List<JsonEventUpgrader> _eventUpgraders = [];
 	private readonly List<DiscriminatorRule> _discriminators = [];
-	private readonly PathStack _path = new();
+	private readonly object _sync = new();
+	private bool _frozen;
 
 	private static readonly JsonReaderOptions ReaderOptions = new()
 	{
@@ -535,7 +536,11 @@ public sealed class JsonUpgradePipeline
 	/// <returns>This pipeline, for chaining.</returns>
 	public JsonUpgradePipeline Add(JsonFieldUpgrader upgrader)
 	{
-		_fieldUpgraders.Add(upgrader);
+		lock (_sync)
+		{
+			ThrowIfFrozen();
+			_fieldUpgraders.Add(upgrader);
+		}
 		return this;
 	}
 
@@ -544,7 +549,11 @@ public sealed class JsonUpgradePipeline
 	/// <returns>This pipeline, for chaining.</returns>
 	public JsonUpgradePipeline Add(JsonObjectUpgrader upgrader)
 	{
-		_objectUpgraders.Add(upgrader);
+		lock (_sync)
+		{
+			ThrowIfFrozen();
+			_objectUpgraders.Add(upgrader);
+		}
 		return this;
 	}
 
@@ -553,7 +562,11 @@ public sealed class JsonUpgradePipeline
 	/// <returns>This pipeline, for chaining.</returns>
 	public JsonUpgradePipeline Add(JsonArrayUpgrader upgrader)
 	{
-		_arrayUpgraders.Add(upgrader);
+		lock (_sync)
+		{
+			ThrowIfFrozen();
+			_arrayUpgraders.Add(upgrader);
+		}
 		return this;
 	}
 
@@ -562,7 +575,11 @@ public sealed class JsonUpgradePipeline
 	/// <returns>This pipeline, for chaining.</returns>
 	public JsonUpgradePipeline Add(JsonEventUpgrader upgrader)
 	{
-		_eventUpgraders.Add(upgrader);
+		lock (_sync)
+		{
+			ThrowIfFrozen();
+			_eventUpgraders.Add(upgrader);
+		}
 		return this;
 	}
 
@@ -573,8 +590,27 @@ public sealed class JsonUpgradePipeline
 	/// </summary>
 	public JsonUpgradePipeline AddDiscriminator(string pathPattern, string fieldName, JsonDiscriminatorResolver resolve)
 	{
-		_discriminators.Add(new DiscriminatorRule(new PathPattern(pathPattern), fieldName, resolve));
+		lock (_sync)
+		{
+			ThrowIfFrozen();
+			_discriminators.Add(new DiscriminatorRule(new PathPattern(pathPattern), fieldName, resolve));
+		}
 		return this;
+	}
+
+	/// <summary>Prevents further upgrader registration so the pipeline can be shared safely by concurrent reads.</summary>
+	public void Freeze()
+	{
+		lock (_sync)
+		{
+			_frozen = true;
+		}
+	}
+
+	private void ThrowIfFrozen()
+	{
+		if (_frozen)
+			throw new InvalidOperationException("The upgrade pipeline has been frozen and cannot accept new registrations.");
 	}
 
 	/// <summary>Runs the upgrade pass over a (possibly multi-segment) UTF-8 buffer.</summary>
@@ -583,20 +619,20 @@ public sealed class JsonUpgradePipeline
 		Utf8JsonReader reader = new(utf8Json, ReaderOptions);
 		if (!reader.Read()) return;
 
-		_path.Clear();
-		ProcessValue(ref reader, writer, context);
+		PathStack path = new();
+		ProcessValue(ref reader, writer, context, path);
 	}
 
-	private void ProcessValue(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context)
+	private void ProcessValue(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context, PathStack path)
 	{
 		switch (reader.TokenType)
 		{
 			case JsonTokenType.StartObject:
-				WriteObject(ref reader, writer, context);
+				WriteObject(ref reader, writer, context, path);
 				break;
 
 			case JsonTokenType.StartArray:
-				WriteArray(ref reader, writer, context);
+				WriteArray(ref reader, writer, context, path);
 				break;
 
 			default:
@@ -605,22 +641,22 @@ public sealed class JsonUpgradePipeline
 		}
 	}
 
-	private void WriteObject(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context)
+	private void WriteObject(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context, PathStack path)
 	{
-		(int? Key, string? Name) discriminator = ResolveDiscriminator(ref reader);
+		(int? Key, string? Name) discriminator = ResolveDiscriminator(ref reader, path.Current);
 		context.PushDiscriminator(discriminator.Key, discriminator.Name);
 		try
 		{
-			JsonObjectUpgrader? objectUpgrader = FindObjectUpgrader(context);
+			JsonObjectUpgrader? objectUpgrader = FindObjectUpgrader(path.Current, context);
 			writer.WriteStartObject();
 			if (objectUpgrader is null)
 			{
-				StreamObject(ref reader, writer, context);
+				StreamObject(ref reader, writer, context, path);
 			}
 			else
 			{
 				using JsonDocument document = JsonDocument.ParseValue(ref reader);
-				objectUpgrader.Upgrade(document.RootElement, writer, _path.Current, context);
+				objectUpgrader.Upgrade(document.RootElement, writer, path.Current, context);
 			}
 			writer.WriteEndObject();
 		}
@@ -630,12 +666,12 @@ public sealed class JsonUpgradePipeline
 		}
 	}
 
-	private void StreamObject(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context)
+	private void StreamObject(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context, PathStack path)
 	{
 		while (reader.Read() && reader.TokenType != JsonTokenType.EndObject)
 		{
 			string originalName = reader.GetString()!;
-			JsonPath parentPath = _path.Current;
+			JsonPath parentPath = path.Current;
 
 			JsonFieldUpgrader? upgrader = FindFieldUpgrader(parentPath, originalName, context);
 			FieldRewrite rewrite = upgrader?.Rewrite(parentPath, originalName, context) ?? FieldRewrite.Keep;
@@ -656,55 +692,55 @@ public sealed class JsonUpgradePipeline
 			}
 			else
 			{
-				_path.PushProperty(originalName);
-				ProcessValue(ref reader, writer, context);
-				_path.Pop();
+				path.PushProperty(originalName);
+				ProcessValue(ref reader, writer, context, path);
+				path.Pop();
 			}
 		}
 	}
 
-	private void WriteArray(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context)
+	private void WriteArray(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context, PathStack path)
 	{
-		JsonArrayUpgrader? arrayUpgrader = FindArrayUpgrader(context);
+		JsonArrayUpgrader? arrayUpgrader = FindArrayUpgrader(path.Current, context);
 		writer.WriteStartArray();
 		if (arrayUpgrader is null)
 		{
-			CopyArray(ref reader, writer, context);
+			CopyArray(ref reader, writer, context, path);
 		}
 		else
 		{
 			using JsonDocument document = JsonDocument.ParseValue(ref reader);
-			arrayUpgrader.Upgrade(document.RootElement, writer, _path.Current, context);
+			arrayUpgrader.Upgrade(document.RootElement, writer, path.Current, context);
 		}
 		writer.WriteEndArray();
 	}
 
-	private void CopyArray(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context)
+	private void CopyArray(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context, PathStack path)
 	{
 		int index = 0;
 		while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
 		{
-			_path.PushIndex(index++);
-			if (_eventUpgraders.Count > 0 && reader.TokenType == JsonTokenType.StartObject && TryUpgradeEvent(ref reader, writer, context))
+			path.PushIndex(index++);
+			if (_eventUpgraders.Count > 0 && reader.TokenType == JsonTokenType.StartObject && TryUpgradeEvent(ref reader, writer, context, path))
 			{
 				// Handled by an event upgrader.
 			}
 			else
 			{
-				ProcessValue(ref reader, writer, context);
+				ProcessValue(ref reader, writer, context, path);
 			}
-			_path.Pop();
+			path.Pop();
 		}
 	}
 
-	private bool TryUpgradeEvent(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context)
+	private bool TryUpgradeEvent(ref Utf8JsonReader reader, Utf8JsonWriter writer, JsonUpgradeContext context, PathStack path)
 	{
-		(int? Key, string? Name) discriminator = ResolveDiscriminator(ref reader);
-		JsonEventUpgrader? upgrader = FindEventUpgrader(discriminator.Key, discriminator.Name, context);
+		(int? Key, string? Name) discriminator = ResolveDiscriminator(ref reader, path.Current);
+		JsonEventUpgrader? upgrader = FindEventUpgrader(path.Current, discriminator.Key, discriminator.Name, context);
 		if (upgrader is null)
 			return false;
 		using JsonDocument document = JsonDocument.ParseValue(ref reader);
-		upgrader.Upgrade(document.RootElement, writer, _path.Current, context);
+		upgrader.Upgrade(document.RootElement, writer, path.Current, context);
 		return true;
 	}
 
@@ -730,9 +766,8 @@ public sealed class JsonUpgradePipeline
 		return null;
 	}
 
-	private JsonObjectUpgrader? FindObjectUpgrader(JsonUpgradeContext context)
+	private JsonObjectUpgrader? FindObjectUpgrader(JsonPath path, JsonUpgradeContext context)
 	{
-		JsonPath path = _path.Current;
 		for (int i = 0; i < _objectUpgraders.Count; i++)
 		{
 			JsonObjectUpgrader upgrader = _objectUpgraders[i];
@@ -744,9 +779,8 @@ public sealed class JsonUpgradePipeline
 		return null;
 	}
 
-	private JsonArrayUpgrader? FindArrayUpgrader(JsonUpgradeContext context)
+	private JsonArrayUpgrader? FindArrayUpgrader(JsonPath path, JsonUpgradeContext context)
 	{
-		JsonPath path = _path.Current;
 		for (int i = 0; i < _arrayUpgraders.Count; i++)
 		{
 			JsonArrayUpgrader upgrader = _arrayUpgraders[i];
@@ -758,9 +792,8 @@ public sealed class JsonUpgradePipeline
 		return null;
 	}
 
-	private JsonEventUpgrader? FindEventUpgrader(int? elementKey, string? elementName, JsonUpgradeContext context)
+	private JsonEventUpgrader? FindEventUpgrader(JsonPath path, int? elementKey, string? elementName, JsonUpgradeContext context)
 	{
-		JsonPath path = _path.Current;
 		for (int i = 0; i < _eventUpgraders.Count; i++)
 		{
 			JsonEventUpgrader upgrader = _eventUpgraders[i];
@@ -772,9 +805,8 @@ public sealed class JsonUpgradePipeline
 		return null;
 	}
 
-	private (int? Key, string? Name) ResolveDiscriminator(ref Utf8JsonReader reader)
+	private (int? Key, string? Name) ResolveDiscriminator(ref Utf8JsonReader reader, JsonPath path)
 	{
-		JsonPath path = _path.Current;
 		for (int i = 0; i < _discriminators.Count; i++)
 		{
 			DiscriminatorRule rule = _discriminators[i];

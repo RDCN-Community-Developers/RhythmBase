@@ -267,9 +267,7 @@ partial class Level
 	public static async Task<Level> FromZipAsync(Stream zipStream, LevelReadConfig? settings = null, CancellationToken cancellationToken = default)
 	{
 		settings ??= new LevelReadConfig();
-		DirectoryInfo tempDirectory = new(Path.Combine(
-			Config.CachePath, Config.CacheDirectoryPrefix + Path.GetRandomFileName()));
-		tempDirectory.Create();
+		DirectoryInfo tempDirectory = Config.CreateTempDirectory();
 		try
 		{
 #if NET8_0_OR_GREATER
@@ -297,6 +295,7 @@ partial class Level
 		catch
 		{
 			tempDirectory.Delete(true);
+			Config.ReleaseTempDirectory(tempDirectory.FullName);
 			throw;
 		}
 	}
@@ -319,11 +318,11 @@ partial class Level
 	public async Task SaveToZipAsync(Stream zipStream, LevelWriteConfig? settings = null, CancellationToken cancellationToken = default)
 	{
 		settings ??= new LevelWriteConfig();
-		string tempDir = Path.Combine(
-			Config.CachePath, Config.CacheDirectoryPrefix + Path.GetRandomFileName());
-		await SaveToDirectoryAsync(tempDir, settings, cancellationToken);
+		DirectoryInfo tempDirectory = Config.CreateTempDirectory();
+		string tempDir = tempDirectory.FullName;
 		try
 		{
+			await SaveToDirectoryAsync(tempDir, settings, cancellationToken);
 			using ZipArchive archive = new(zipStream, ZipArchiveMode.Create, leaveOpen: true);
 			foreach (string file in Directory.GetFiles(tempDir, "*", SearchOption.AllDirectories))
 			{
@@ -337,7 +336,9 @@ partial class Level
 		}
 		finally
 		{
-			Directory.Delete(tempDir, true);
+			if (Directory.Exists(tempDir))
+				Directory.Delete(tempDir, true);
+			Config.ReleaseTempDirectory(tempDir);
 		}
 	}
 	#endregion

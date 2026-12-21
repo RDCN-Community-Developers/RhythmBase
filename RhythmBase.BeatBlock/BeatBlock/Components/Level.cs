@@ -75,9 +75,15 @@ public partial class Level :
 	{
 		if (disposing)
 		{
-			if (isZip && isExtracted && Directory.Exists(ResolvedDirectory))
+			if (isZip && isExtracted && ResolvedDirectory is not null)
 			{
-				Directory.Delete(ResolvedDirectory, true);
+				string directory = ResolvedDirectory;
+				if (Directory.Exists(directory))
+				{
+					Directory.Delete(directory, true);
+				}
+				RhythmBase.Global.Config.ReleaseTempDirectory(directory);
+				isExtracted = false;
 			}
 		}
 	}

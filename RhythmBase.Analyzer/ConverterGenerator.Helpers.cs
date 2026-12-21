@@ -934,7 +934,7 @@ public static partial class EventTypeRegistry
 	private static System.Collections.ObjectModel.ReadOnlyCollection<Type>? _t{{indexPostfix}};
 	private static System.Collections.ObjectModel.ReadOnlyDictionary<System.Type, RhythmBase.Global.Components.ReadOnlyEnumCollection<{{info.ClassTypeEnum.ToDisplayString()}}>>? _t2e{{indexPostfix}};
 	private static System.Collections.ObjectModel.ReadOnlyDictionary<{{info.ClassTypeEnum.ToDisplayString()}}, System.Type>? _e2t{{indexPostfix}};
-	private static System.Collections.ObjectModel.ReadOnlyCollection<Type> _types{{indexPostfix}} => _t{{indexPostfix}} ??= new(new Type[]
+	private static System.Collections.ObjectModel.ReadOnlyCollection<Type> _types{{indexPostfix}} => System.Threading.LazyInitializer.EnsureInitialized(ref _t{{indexPostfix}}, () => new(new Type[]
 	{
 """);
 			foreach (var classSymbol in info.Classes)
@@ -942,8 +942,8 @@ public static partial class EventTypeRegistry
 				sb.AppendLine($"\t\ttypeof({classSymbol.ToDisplayString()}),");
 			}
 			sb.AppendLine($$"""
-	});
-	private static System.Collections.ObjectModel.ReadOnlyDictionary<System.Type, RhythmBase.Global.Components.ReadOnlyEnumCollection<{{info.ClassTypeEnum.ToDisplayString()}}>> _type2enums{{indexPostfix}} => _t2e{{indexPostfix}} ??= new(new Dictionary<System.Type, RhythmBase.Global.Components.ReadOnlyEnumCollection<{{info.ClassTypeEnum.ToDisplayString()}}>>()
+	}))!;
+	private static System.Collections.ObjectModel.ReadOnlyDictionary<System.Type, RhythmBase.Global.Components.ReadOnlyEnumCollection<{{info.ClassTypeEnum.ToDisplayString()}}>> _type2enums{{indexPostfix}} => System.Threading.LazyInitializer.EnsureInitialized(ref _t2e{{indexPostfix}}, () => new(new Dictionary<System.Type, RhythmBase.Global.Components.ReadOnlyEnumCollection<{{info.ClassTypeEnum.ToDisplayString()}}>>()
 	{
 """);
 			string indent = new(' ', maxTypeStrLength);
@@ -957,14 +957,14 @@ public static partial class EventTypeRegistry
 """);
 			}
 			sb.AppendLine($$"""
-	});
-	private static System.Collections.ObjectModel.ReadOnlyDictionary<{{info.ClassTypeEnum.ToDisplayString()}}, System.Type> _enum2type{{indexPostfix}} => _e2t{{indexPostfix}} ??= new(new Dictionary<{{info.ClassTypeEnum.ToDisplayString()}}, System.Type>()
+	}))!;
+	private static System.Collections.ObjectModel.ReadOnlyDictionary<{{info.ClassTypeEnum.ToDisplayString()}}, System.Type> _enum2type{{indexPostfix}} => System.Threading.LazyInitializer.EnsureInitialized(ref _e2t{{indexPostfix}}, () => new(new Dictionary<{{info.ClassTypeEnum.ToDisplayString()}}, System.Type>()
 	{
 """);
 			foreach (var pair in info.ClassEnumDoubleMap)
 				sb.AppendLine($"\t\t[{pair.Value.ToDisplayString()}] ={new string(' ', maxEnumStrLength - pair.Value.ToDisplayString().Length)} typeof({pair.Key.ToDisplayString()}),");
 			sb.AppendLine($$"""
-	});
+	}))!;
 	/// <summary>
 	/// Converts a type to its corresponding <see cref="{{info.ClassTypeEnum.ToDisplayString()}}" /> enumeration.
 	/// </summary>

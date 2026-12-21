@@ -6,11 +6,9 @@ namespace RhythmBase.RhythmDoctor.Serialization;
 [JsonConverterFor(typeof(FloatingTextAnchorStyle))]
 internal class FloatingTextAnchorStylesConverter : JsonConverter<FloatingTextAnchorStyle>
 {
-	private static int count;
 	public override FloatingTextAnchorStyle Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 	{
 		JsonException.ThrowIfNotMatch(ref reader, JsonTokenType.String);
-		count++;
 		FloatingTextAnchorStyle value = reader switch
 		{
 			var s when s.ValueTextEquals("UpperLeft"u8) => FloatingTextAnchorStyle.Upper | FloatingTextAnchorStyle.Left,

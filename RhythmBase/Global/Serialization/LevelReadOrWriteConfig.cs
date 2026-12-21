@@ -45,7 +45,8 @@ public class FileReferenceArgs(FileReference Reference) : EventArgs
 /// </remarks>
 public class LevelReadOrWriteConfig
 {
-	private Dictionary<string, object?> _customData = [];
+	private readonly object _customDataSync = new();
+	private readonly Dictionary<string, object?> _customData = [];
 	/// <summary>
 	/// Gets or sets a custom data value by key.
 	/// </summary>
@@ -56,8 +57,20 @@ public class LevelReadOrWriteConfig
 	/// <param name="key">Custom data key. Must not be <c>null</c>.</param>
 	public object? this[string key]
 	{
-		get => _customData.TryGetValue(key, out object? value) ? value : null;
-		set => _customData[key] = value;
+		get
+		{
+			lock (_customDataSync)
+			{
+				return _customData.TryGetValue(key, out object? value) ? value : null;
+			}
+		}
+		set
+		{
+			lock (_customDataSync)
+			{
+				_customData[key] = value;
+			}
+		}
 	}
 	/// <summary>
 	/// When <c>true</c>, referenced resources (images, audio, etc.) will be preloaded during read operations.

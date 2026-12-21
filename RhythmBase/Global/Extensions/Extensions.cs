@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -73,8 +74,9 @@ public static class Extensions
 		[MethodImpl(MethodImplOptions.AggressiveInlining)]
 		public bool NullableEquals(float? obj) => (e != null && obj != null && e.Value == obj.Value) || (e == null && obj == null);
 	}
-	private static string _cacheDirectoryPrefix = "RhythmBaseTemp_Zip_";
-	private static string _cachePath = Path.GetTempPath();
+	private static volatile string _cacheDirectoryPrefix = "RhythmBaseTemp_Zip_";
+	private static volatile string _cachePath = Path.GetTempPath();
+	private static readonly ConcurrentDictionary<string, byte> _activeTempDirectories = new(StringComparer.Ordinal);
 	extension(Config)
 	{
 		/// <summary>
@@ -107,16 +109,64 @@ public static class Extensions
 		public static string CachePath { get => _cachePath; set => _cachePath = value; } 
 		internal static DirectoryInfo GetTempDirectory() => new(Path.Combine(_cachePath, _cacheDirectoryPrefix + Guid.NewGuid().ToString("N")));
 		/// <summary>
-		/// Deletes all cached directories that match the specified prefix within the cache path.
+		/// Creates a uniquely named temporary directory under the configured cache path and tracks it as active.
 		/// </summary>
-		/// <remarks>If an error occurs while deleting any directory, the method ignores the error and continues
-		/// processing. This method is typically used to clear all cached data managed by the application.</remarks>
-		public static void ClearCache()
+		/// <returns>The created temporary directory.</returns>
+		public static DirectoryInfo CreateTempDirectory()
 		{
+			string cachePath = _cachePath;
+			string prefix = _cacheDirectoryPrefix;
+			DirectoryInfo directory = new(Path.Combine(cachePath, prefix + Guid.NewGuid().ToString("N")));
+			directory.Create();
+			_activeTempDirectories[directory.FullName] = 0;
+			return directory;
+		}
+		/// <summary>
+		/// Marks a temporary directory as no longer active so <see cref="ClearCache"/> may remove it.
+		/// </summary>
+		/// <param name="path">The temporary directory path to release.</param>
+		public static void ReleaseTempDirectory(string? path)
+		{
+			if (string.IsNullOrEmpty(path))
+				return;
 			try
 			{
-				foreach (string dir in Directory.GetDirectories(_cachePath, _cacheDirectoryPrefix))
-					Directory.Delete(dir, true);
+				_activeTempDirectories.TryRemove(Path.GetFullPath(path), out _);
+			}
+			catch
+			{
+				_activeTempDirectories.TryRemove(path!, out _);
+			}
+		}
+		/// <summary>
+		/// Deletes all cached directories that match the current prefix within the cache path.
+		/// Active temporary directories created by <see cref="CreateTempDirectory"/> are skipped.
+		/// </summary>
+		public static void ClearCache()
+		{
+			string cachePath = _cachePath;
+			string prefix = _cacheDirectoryPrefix;
+			try
+			{
+				foreach (string dir in Directory.GetDirectories(cachePath, prefix))
+				{
+					string fullPath;
+					try
+					{
+						fullPath = Path.GetFullPath(dir);
+					}
+					catch
+					{
+						continue;
+					}
+					if (_activeTempDirectories.ContainsKey(fullPath))
+						continue;
+					try
+					{
+						Directory.Delete(dir, true);
+					}
+					catch { }
+				}
 			}
 			catch { }
 		}

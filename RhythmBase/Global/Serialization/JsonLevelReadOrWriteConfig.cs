@@ -16,6 +16,7 @@ public class JsonLevelReadConfig : LevelReadConfig
 	/// </summary>
 	public bool UpgradeToLatest { get; set; } = true;
 
+	private readonly object _userHandlersSync = new();
 	private readonly List<(Type matchType, string field, Func<object, JsonElement, bool> handler)> _userHandlers = [];
 
 	/// <summary>
@@ -35,7 +36,10 @@ public class JsonLevelReadConfig : LevelReadConfig
 				return handler(ref typed, value);
 			return false;
 		};
-		_userHandlers.Add((typeof(T), fieldName, wrapped));
+		lock (_userHandlersSync)
+		{
+			_userHandlers.Add((typeof(T), fieldName, wrapped));
+		}
 	}
 	/// <summary>
 	/// Registers a user-level handler that silently ignores a specific field on a specific type.
@@ -44,7 +48,10 @@ public class JsonLevelReadConfig : LevelReadConfig
 	/// <param name="fieldName">The JSON property name to ignore.</param>
 	public void RegisterIgnore<T>(string fieldName)
 	{
-		_userHandlers.Add((typeof(T), fieldName, (object _, JsonElement __) => true));
+		lock (_userHandlersSync)
+		{
+			_userHandlers.Add((typeof(T), fieldName, (object _, JsonElement __) => true));
+		}
 	}
 
 	/// <summary>
@@ -52,7 +59,10 @@ public class JsonLevelReadConfig : LevelReadConfig
 	/// </summary>
 	internal void CopyToUserHandlers(List<(Type, string, Func<object, JsonElement, bool>)> target)
 	{
-		target.AddRange(_userHandlers);
+		lock (_userHandlersSync)
+		{
+			target.AddRange(_userHandlers);
+		}
 	}
 }
 
