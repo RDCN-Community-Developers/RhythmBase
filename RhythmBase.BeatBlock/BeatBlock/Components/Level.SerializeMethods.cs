@@ -258,9 +258,8 @@ partial class Level
 	/// <inheritdoc/>
 	public static async Task<Level> FromZipAsync(string filepath, LevelReadConfig? settings = null, CancellationToken cancellationToken = default)
 	{
-		string extension = Path.GetExtension(filepath);
-		if (extension is not ".zip")
-			throw new NotSupportedException($"File type '{extension}' is not supported.");
+		if (!Constants.IsLevelZip(filepath))
+			throw new NotSupportedException($"File type '{Path.GetExtension(filepath)}' is not supported.");
 		using FileStream stream = File.OpenRead(filepath);
 		Level level = await FromZipAsync(stream, settings, cancellationToken);
 		level.Filepath = Path.GetFullPath(filepath);

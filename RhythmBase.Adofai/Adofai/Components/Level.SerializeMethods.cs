@@ -12,9 +12,12 @@ partial class Level
 	public static Level FromZip(string filepath, LevelReadConfig? settings = null)
 			=> FromZipAsync(filepath, settings).GetAwaiter().GetResult();
 	/// <inheritdoc/>
-	public static Task<Level> FromZipAsync(string filepath, LevelReadConfig? settings = null, CancellationToken cancellationToken = default)
+
+	public static async Task<Level> FromZipAsync(string filepath, LevelReadConfig? settings = null, CancellationToken cancellationToken = default)
 	{
-		throw new NotImplementedException();
+		if (!Constants.IsLevelZip(filepath))
+			throw new NotSupportedException($"File type '{Path.GetExtension(filepath)}' is not supported.");
+		return await FromFileAsync(filepath, settings, cancellationToken);
 	}
 	/// <inheritdoc/>
 	public static Task<Level> FromZip(Stream zipStream, LevelReadConfig? settings = null)
@@ -109,9 +112,9 @@ partial class Level
 		settings ??= new LevelReadConfig();
 		string extension = Path.GetExtension(filepath);
 		Level? level;
-		if (extension != ".zip")
+		if (!Constants.IsLevelZip(filepath))
 		{
-			if (extension != ".adofai")
+			if (!Constants.IsLevelFile(filepath))
 				throw new NotSupportedException("File not supported.");
 			using FileStream stream = File.Open(filepath, FileMode.Open, FileAccess.Read);
 			MetadataJsonSerializerOptions options = Utils.Utils.GetJsonSerializerOptions(Path.GetDirectoryName(Path.GetFullPath(filepath)), settings);
@@ -136,7 +139,7 @@ partial class Level
 					string? adlevelPath = null;
 					foreach (FileInfo file in tempDirectory.GetFiles())
 					{
-						if (file.Extension == ".adofai")
+						if (Constants.IsLevelFile(file.FullName))
 						{
 							adlevelPath = file.FullName;
 							break;
@@ -161,7 +164,7 @@ partial class Level
 				{
 					using FileStream zipStream = new(filepath, FileMode.Open, FileAccess.Read);
 					using ZipArchive archive = new(zipStream, ZipArchiveMode.Read);
-					ZipArchiveEntry? entry = archive.GetEntry("main.rdlevel") ?? throw new FileNotFoundException("Cannot find the level file.");
+					ZipArchiveEntry? entry = archive.GetEntry("main.adofai") ?? throw new FileNotFoundException("Cannot find the level file.");
 					using Stream stream = entry.Open();
 					level = await FromStreamAsync(stream, settings, cancellationToken);
 					level.Filepath = Path.GetFullPath(filepath);

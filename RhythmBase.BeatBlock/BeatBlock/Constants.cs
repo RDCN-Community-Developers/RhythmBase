@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
 
 namespace RhythmBase.BeatBlock;
 
@@ -42,9 +44,25 @@ public static partial class Constants
 		});
 
 	/// <summary>
+	/// File extensions recognized as BeatBlock level archives.
+	/// </summary>
+	public static readonly string[] LevelZipExtensions = [".zip", ".bbzip"];
+
+	/// <summary>
 	/// Determines whether the specified name is a built-in sound effect.
 	/// </summary>
 	/// <param name="name">The sound name to check.</param>
 	/// <returns><see langword="true"/> if the name is built in; otherwise, <see langword="false"/>.</returns>
 	public static bool IsBuiltInSound(string name) => _builtInSounds.ContainsKey(name);
+
+	/// <summary>
+	/// Determines whether the specified file path has a BeatBlock level archive extension.
+	/// </summary>
+	/// <param name="filename">The file path to check.</param>
+	/// <returns><see langword="true"/> if the file has a recognized level archive extension; otherwise, <see langword="false"/>.</returns>
+	public static bool IsLevelZip(string filename)
+	{
+		string extension = Path.GetExtension(filename).ToLowerInvariant();
+		return LevelZipExtensions.Contains(extension);
+	}
 }
