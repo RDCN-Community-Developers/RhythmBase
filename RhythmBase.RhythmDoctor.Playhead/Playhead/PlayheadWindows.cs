@@ -1,4 +1,4 @@
-﻿using RhythmBase.Global.Components;
+using RhythmBase.Global.Components;
 using RhythmBase.Global.Components.Vector;
 using RhythmBase.RhythmDoctor.Events;
 

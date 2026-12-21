@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.BeatBlock.Components;
+namespace RhythmBase.BeatBlock.Components;
 
 /// <summary>
 /// Represents the metadata of a BeatBlock level.

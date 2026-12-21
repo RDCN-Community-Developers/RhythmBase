@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Global.Events;
+namespace RhythmBase.Global.Events;
 
 /// <summary>
 /// Represents a forward-compatible event whose actual type is stored as a string, enabling round-trip

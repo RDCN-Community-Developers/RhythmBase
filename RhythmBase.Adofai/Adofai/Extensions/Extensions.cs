@@ -1,4 +1,4 @@
-﻿using RhythmBase.Adofai.Components;
+using RhythmBase.Adofai.Components;
 
 namespace RhythmBase.Adofai.Extensions;
 

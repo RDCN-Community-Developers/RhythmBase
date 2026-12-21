@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Global.Serialization;
+namespace RhythmBase.Global.Serialization;
 
 /// <summary>
 /// Marker type used by the source generator to anchor extension methods for enum string conversion

@@ -1,4 +1,4 @@
-﻿using RhythmBase.Rizline.Events;
+using RhythmBase.Rizline.Events;
 using RhythmBase.Rizline;
 [assembly: RhythmBase.AdapterId(nameof(RhythmBase.Rizline))]
 #if RHYTHMBASE_NO_GENERIC_ATTRIBUTES

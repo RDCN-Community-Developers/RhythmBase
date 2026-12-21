@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Events;
+namespace RhythmBase.Rizline.Events;
 
 /// <summary>
 /// Interface for events that define a color transition with start and end colors.

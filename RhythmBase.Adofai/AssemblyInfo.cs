@@ -1,4 +1,4 @@
-﻿using RhythmBase.Adofai;
+using RhythmBase.Adofai;
 using RhythmBase.Adofai.Components.Filters;
 using RhythmBase.Adofai.Events;
 using RhythmBase.Adofai.Serialization;

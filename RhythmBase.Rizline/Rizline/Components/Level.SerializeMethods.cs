@@ -1,4 +1,4 @@
-﻿using RhythmBase.Rizline.Serialization;
+using RhythmBase.Rizline.Serialization;
 using RhythmBase.Rizline.Events;
 using RhythmBase.Global;
 using System.IO.Compression;

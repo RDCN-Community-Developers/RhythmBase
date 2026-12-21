@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline;
+namespace RhythmBase.Rizline;
 
 public static partial class Constants
 {

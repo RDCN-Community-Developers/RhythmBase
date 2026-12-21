@@ -1,4 +1,4 @@
-﻿using RhythmBase.Global.Components;
+using RhythmBase.Global.Components;
 
 namespace RhythmBase.BeatBlock.Components;
 

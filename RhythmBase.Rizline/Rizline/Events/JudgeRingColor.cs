@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Events;
+namespace RhythmBase.Rizline.Events;
 
 /// <summary>
 /// Represents a judge ring color transition event on a guide line.

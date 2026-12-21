@@ -1,4 +1,4 @@
-﻿using RhythmBase.BeatBlock;
+using RhythmBase.BeatBlock;
 using RhythmBase.BeatBlock.Events;
 
 [assembly: RhythmBase.AdapterId(nameof(RhythmBase.BeatBlock))]

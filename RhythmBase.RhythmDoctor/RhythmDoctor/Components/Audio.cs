@@ -1,4 +1,4 @@
-﻿using RhythmBase.Global.Diff;
+using RhythmBase.Global.Diff;
 
 namespace RhythmBase.RhythmDoctor.Components;
 

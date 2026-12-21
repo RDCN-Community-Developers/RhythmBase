@@ -1,4 +1,4 @@
-﻿#pragma warning disable CS9113
+#pragma warning disable CS9113
 
 namespace RhythmBase;
 

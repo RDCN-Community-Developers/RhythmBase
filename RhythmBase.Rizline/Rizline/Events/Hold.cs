@@ -1,4 +1,4 @@
-﻿using RhythmBase.Rizline.Serialization;
+using RhythmBase.Rizline.Serialization;
 
 namespace RhythmBase.Rizline.Events;
 

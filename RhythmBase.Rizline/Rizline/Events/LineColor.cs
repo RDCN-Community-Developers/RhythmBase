@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Events;
+namespace RhythmBase.Rizline.Events;
 
 /// <summary>
 /// Represents an overall line color overlay event on a guide line.

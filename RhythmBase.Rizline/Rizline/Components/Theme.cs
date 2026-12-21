@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Components;
+namespace RhythmBase.Rizline.Components;
 
 /// <summary>
 /// Holds a single theme's colors used by a level (background, object and UI colors).

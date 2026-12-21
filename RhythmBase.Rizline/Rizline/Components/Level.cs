@@ -1,4 +1,4 @@
-﻿using RhythmBase.Rizline.Events;
+using RhythmBase.Rizline.Events;
 
 namespace RhythmBase.Rizline.Components;
 

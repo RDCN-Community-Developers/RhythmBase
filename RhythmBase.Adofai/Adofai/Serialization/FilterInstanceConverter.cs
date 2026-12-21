@@ -1,4 +1,4 @@
-﻿using RhythmBase.Adofai.Components.Filters;
+using RhythmBase.Adofai.Components.Filters;
 using System.Text.Json;
 
 namespace RhythmBase.Adofai.Serialization;

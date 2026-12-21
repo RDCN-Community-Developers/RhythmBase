@@ -1,4 +1,4 @@
-﻿using RhythmBase.BeatBlock.Events;
+using RhythmBase.BeatBlock.Events;
 using RhythmBase.Global.Components;
 using RhythmBase.Global.Serialization;
 using System.Diagnostics.CodeAnalysis;

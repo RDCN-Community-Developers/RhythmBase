@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Components;
+namespace RhythmBase.Rizline.Components;
 
 public partial class BeatCalculator
 {

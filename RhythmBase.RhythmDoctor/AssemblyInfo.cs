@@ -1,4 +1,4 @@
-﻿using RhythmBase.Global.Serialization;
+using RhythmBase.Global.Serialization;
 using RhythmBase.RhythmDoctor.Events;
 using System.Runtime.CompilerServices;
 

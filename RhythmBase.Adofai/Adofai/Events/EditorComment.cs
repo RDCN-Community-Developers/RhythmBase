@@ -7,7 +7,8 @@ namespace RhythmBase.Adofai.Events;
 	public class EditorComment : BaseTileEvent, IBeginningEvent
 	{
 		/// <inheritdoc/>
-		public override EventType Type => EventType.EditorComment;		/// <summary>  
+		public override EventType Type => EventType.EditorComment;
+		/// <summary>  
 		/// Gets or sets the comment associated with this event.  
 		/// </summary>  
 		public string Comment { get; set; } = string.Empty;

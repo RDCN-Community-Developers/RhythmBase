@@ -1,4 +1,4 @@
-﻿using static RhythmBase.BeatBlock.Constants;
+using static RhythmBase.BeatBlock.Constants;
 
 namespace RhythmBase.BeatBlock.Components;
 

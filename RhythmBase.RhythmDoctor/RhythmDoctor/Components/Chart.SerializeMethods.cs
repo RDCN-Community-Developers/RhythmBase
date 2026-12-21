@@ -1,4 +1,4 @@
-﻿using RhythmBase.Global.Serialization;
+using RhythmBase.Global.Serialization;
 using RhythmBase.RhythmDoctor.Serialization;
 using System.Text;
 using System.Text.Json;

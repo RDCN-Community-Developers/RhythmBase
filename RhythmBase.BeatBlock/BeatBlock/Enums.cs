@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.BeatBlock;
+namespace RhythmBase.BeatBlock;
 
 /// <summary>
 /// Represents the types of events available in the BeatBlock editor.

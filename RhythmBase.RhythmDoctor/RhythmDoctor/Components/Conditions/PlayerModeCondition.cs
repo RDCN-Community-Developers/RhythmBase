@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.RhythmDoctor.Components.Conditions;
+namespace RhythmBase.RhythmDoctor.Components.Conditions;
 
 /// <summary>
 /// Represents a condition based on the player mode.

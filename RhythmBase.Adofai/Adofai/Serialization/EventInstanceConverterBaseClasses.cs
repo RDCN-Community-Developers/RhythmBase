@@ -1,4 +1,4 @@
-﻿using RhythmBase.Adofai.Events;
+using RhythmBase.Adofai.Events;
 using RhythmBase.Adofai.Serialization;
 using System.Text;
 using System.Text.Json;

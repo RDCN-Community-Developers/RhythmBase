@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Events;
+namespace RhythmBase.Rizline.Events;
 
 /// <summary>
 /// Tap note implementation. 

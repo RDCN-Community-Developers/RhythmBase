@@ -1,4 +1,4 @@
-﻿using RhythmBase.BeatBlock.Events;
+using RhythmBase.BeatBlock.Events;
 using System.Text.Json;
 
 namespace RhythmBase.BeatBlock.Serialization;

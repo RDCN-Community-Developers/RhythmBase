@@ -1,2 +1,2 @@
-﻿global using static RhythmBase.RhythmDoctor.Constants;
+global using static RhythmBase.RhythmDoctor.Constants;
 

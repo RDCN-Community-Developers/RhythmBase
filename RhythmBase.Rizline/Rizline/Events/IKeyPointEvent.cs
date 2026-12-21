@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Events;
+namespace RhythmBase.Rizline.Events;
 
 /// <summary>
 /// Interface for key point events that have a value, floor position and easing.

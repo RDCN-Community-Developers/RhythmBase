@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.BeatBlock.Events;
+namespace RhythmBase.BeatBlock.Events;
 
 /// <summary>
 /// Interface for events that can have an ease sequence

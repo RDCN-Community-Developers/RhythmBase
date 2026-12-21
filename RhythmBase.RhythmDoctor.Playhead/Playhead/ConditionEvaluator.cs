@@ -1,4 +1,4 @@
-﻿using RhythmBase.RhythmDoctor.Components.Conditions;
+using RhythmBase.RhythmDoctor.Components.Conditions;
 using RhythmBase.RhythmDoctor.Components.Lang;
 using RhythmBase.RhythmDoctor.Events;
 

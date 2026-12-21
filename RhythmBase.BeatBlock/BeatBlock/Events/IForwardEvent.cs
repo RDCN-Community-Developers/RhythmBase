@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.BeatBlock.Events;
+namespace RhythmBase.BeatBlock.Events;
 
 /// <summary>
 /// Represents a forward-compatible event interface for unrecognized event types.

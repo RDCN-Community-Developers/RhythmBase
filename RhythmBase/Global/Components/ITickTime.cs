@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Global.Components;
+namespace RhythmBase.Global.Components;
 
 
 /// <summary>

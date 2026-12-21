@@ -1,4 +1,4 @@
-﻿using RhythmBase.RhythmDoctor.Extensions;
+using RhythmBase.RhythmDoctor.Extensions;
 
 namespace RhythmBase.RhythmDoctor.Events;
 

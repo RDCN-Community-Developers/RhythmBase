@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using RhythmBase.Global.Components;
 using RhythmBase.RhythmDoctor.Components.Lang;
 using RhythmBase.RhythmDoctor.Events;

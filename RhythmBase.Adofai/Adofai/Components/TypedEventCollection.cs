@@ -1,4 +1,4 @@
-﻿//using RhythmBase.Adofai.Events;
+//using RhythmBase.Adofai.Events;
 //using System.Collections;
 //namespace RhythmBase.Adofai.Components
 //{

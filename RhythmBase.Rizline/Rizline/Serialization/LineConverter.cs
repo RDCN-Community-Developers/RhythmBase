@@ -1,4 +1,4 @@
-﻿using RhythmBase.Rizline.Components;
+using RhythmBase.Rizline.Components;
 using RhythmBase.Rizline.Events;
 using System.Text.Json;
 

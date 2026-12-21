@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Components;
+namespace RhythmBase.Rizline.Components;
 
 /// <summary>
 /// Collection of themes used by a level. The first theme is considered the default

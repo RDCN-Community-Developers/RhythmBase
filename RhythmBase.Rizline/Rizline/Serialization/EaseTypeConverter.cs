@@ -1,4 +1,4 @@
-﻿using RhythmBase.Global.Components.Easing;
+using RhythmBase.Global.Components.Easing;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 

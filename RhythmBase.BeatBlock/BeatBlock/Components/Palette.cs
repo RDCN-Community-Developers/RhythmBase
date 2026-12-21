@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.BeatBlock.Components;
+namespace RhythmBase.BeatBlock.Components;
 
 /// <summary>
 /// Represents a color palette containing up to 8 colors.

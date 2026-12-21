@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Rizline.Components;
+namespace RhythmBase.Rizline.Components;
 
 /// <summary>
 /// Represents a point in time measured in ticks, used for Rizline event timing.

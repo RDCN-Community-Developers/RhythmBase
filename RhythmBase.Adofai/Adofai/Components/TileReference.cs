@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Adofai.Components;
+namespace RhythmBase.Adofai.Components;
 
 	/// <summary>  
 	/// Represents a reference to a tile, including its type and offset.  

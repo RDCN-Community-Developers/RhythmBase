@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Global.Serialization;
+namespace RhythmBase.Global.Serialization;
 
 /// <summary>
 /// Actions performed on inactive items at read or write times.

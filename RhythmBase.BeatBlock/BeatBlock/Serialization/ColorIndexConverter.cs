@@ -1,4 +1,4 @@
-﻿using RhythmBase.BeatBlock.Components;
+using RhythmBase.BeatBlock.Components;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 

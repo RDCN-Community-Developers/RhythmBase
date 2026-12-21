@@ -1,4 +1,4 @@
-﻿namespace RhythmBase.Adofai.Components.Filters;
+namespace RhythmBase.Adofai.Components.Filters;
 
 /// <summary>
 /// Defines a contract for a filter with an associated name.
