@@ -379,3 +379,5 @@ MigrationBackup/
 /Directory.Build.local.props
 /.kilo
 /.idea
+/temp/
+/tmp/
